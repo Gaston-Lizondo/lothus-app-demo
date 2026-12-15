@@ -36,7 +36,7 @@ var F = {
     imagen: 'fldheDvF7tLdxhTFD', estado: 'fldquvMhSVwYD1yQG',
     f_in: 'fldDnUF96U7P65pO7', f_in_fecha: 'fldRO3UQUcuxBlVsX', f_in_canal: 'fldFzssWLKAFdkAlN', f_in_dni: 'fldxf1kCZAHDiTghF',
     retira: 'fldxkE43jt0vZAdTH', ret_nombre: 'fldX6peIKO1JGXsdV', ret_dni: 'fldGYTSj3tZfPYLvs', ret_fecha: 'flduI1Y0mkEIoOvvw', entrego: 'fldfcdpXALAhE0q4z',
-    f_ret: 'fldmO44gdXCSXIWVH', f_ret_canal: 'fldGo0UGQlLgCzwoS',
+    f_ret: 'fldmO44gdXCSXIWVH', sin_firma: 'fldKKZse9GClVSGBQ', f_ret_canal: 'fldGo0UGQlLgCzwoS',
     token: 'fldw9ubqpqf1u3Kg6', vence: 'fldkauGqjf13B6ulK', codigo: 'fldMaGyor4LZADfHJ', pdf: 'fldEj4EWn40A42GTv', pdf_link: 'flddl2WIMDASkIq38',
     fichas: 'fldAXfqrNhfE6M2kj'
   },
@@ -44,7 +44,7 @@ var F = {
     numero: 'fldZmrCs05aTTj4a1', ot: 'fld0zwsCFw27uW129', cliente: 'fldxQb9Vmy8LKF16u', vehiculo: 'fldI1SpoShf42sxiw', fecha: 'fld2HFPmnX8gmluUw',
     sucursal: 'fld5SIKkwDTyPoT7u', tecnico: 'fldyk1RphxLwj9vyT', km: 'fldFJDIEXbq9wAjjL', estado_barniz: 'fldniw944UcxH1XNL', contaminacion: 'fldBbjVow059M5707',
     mc: 'fld5uFMEOjs6LJz8I', mt: 'fldvXkB6jDvyEjBuU', mb: 'fldpSzCTKzKRq2Y1K', mp: 'fldwGoZ0EvA9xTAKK', mg: 'fld1JADKNYWrCLOoV', zonas: 'fldPeIQ2KYIaIz9CT',
-    producto: 'fld5tw0UqWXe3lM90', linea: 'fldaoaimzLlyJxRVC', duracion: 'fldp6PC3bnZYNmTOb', unidad: 'fldywHb6eRFNNwI4k', capas: 'fld9t6Hw4GJiiauf2',
+    producto: 'fld5tw0UqWXe3lM90', producto_otro: 'fldqKkRZZe1eWzwNP', linea: 'fldaoaimzLlyJxRVC', duracion: 'fldp6PC3bnZYNmTOb', unidad: 'fldywHb6eRFNNwI4k', capas: 'fld9t6Hw4GJiiauf2',
     ir: 'fldbS6E4cXDh0FEuz', superficies: 'fldn5JXkVZZDOgb6E', curado: 'fldBQxV3EKCTu8DMD', proximo: 'fld6CjYjAlOvFkq1u', obs: 'fldrW5S8i9bRq7Uxj',
     estado: 'fld3yrtJZrWNQ1Vqh', f_tec: 'fld4Ik5ruGwGsP3Te', f_cli: 'fldIxfJ4ROGznBs3q', f_fecha: 'fldyZFWu6Eboqzc06', f_canal: 'fld2b9yV6hUEExOFj',
     token: 'fldImdfzhmrGLUF2x', vence: 'fldeusjCPDZv6wGwx', codigo: 'fld5hFXFlH7CncHBX', pdf: 'fldnQ0Iauk87jgz53', pdf_link: 'fldBtjjlwUPVtwWou'
@@ -101,6 +101,7 @@ function manejar(p) {
   if (a === 'firmar') return firmar(tipo, p);
   if (a === 'guardarPdf') return guardarPdf(tipo, p);
   if (a === 'mail') { esStaff(p); return mail(tipo, p); }
+  if (a === 'entregar') { esStaff(p); return entregarSinFirma(tipo, p); }
   throw new Error('Acción desconocida.');
 }
 
@@ -183,7 +184,8 @@ function datos(tipo, p) {
   var ver = (prop('CLIENT_URL') || prop('PAGES_URL')) + 'ver.html?tipo=' + p.tipo + '&t=' + x[f.token];
   return {
     ok: true, staff: a.staff, id: rec.id, tipo: p.tipo, pagina: tipo.pagina, nombreDoc: tipo.nombre,
-    data: d, estado: x[f.estado] || '', token: x[f.token],
+    data: d, estado: (tipo.tabla === 'ot' && x[f.sin_firma]) ? 'Entregada sin firma' : (x[f.estado] || ''), token: x[f.token],
+    equipo: (a.staff && tipo.tabla === 'ot') ? at.list(T.equipo, '').map(function (r) { return { id: r.id, nombre: r.fields[F.eq.nombre] || '' }; }).filter(function (e) { return e.nombre; }) : [],
     puedeFirmar: puedeFirmar(tipo, x), momento: momento(tipo, x),
     links: { firmar: link, ver: ver, airtable: 'https://airtable.com/' + BASE + '/' + T[tipo.tabla] + '/' + rec.id },
     contacto: a.staff ? { whatsapp: waNumero(cli.whatsapp), email: cli.email || '' } : null,
@@ -193,13 +195,13 @@ function datos(tipo, p) {
 
 function firmado(tipo, x) {
   var f = tipo.f;
-  if (tipo.tabla === 'ot') return !!(x[f.f_in] && x[f.f_ret]);
+  if (tipo.tabla === 'ot') return !!(x[f.f_in] && (x[f.f_ret] || x[f.sin_firma]));
   if (tipo.tabla === 'ceramico') return !!x[f.f_cli];
   return true;
 }
 function momento(tipo, x) {
   var f = tipo.f;
-  if (tipo.tabla === 'ot') return !x[f.f_in] ? 'ingreso' : (!x[f.f_ret] ? 'retiro' : '');
+  if (tipo.tabla === 'ot') return !x[f.f_in] ? 'ingreso' : (!x[f.f_ret] && !x[f.sin_firma] ? 'retiro' : '');
   if (tipo.tabla === 'ceramico') return !x[f.f_cli] ? 'cliente' : '';
   return '';
 }
@@ -254,7 +256,8 @@ function armar(tipo, rec) {
     d.retiro = { quien: x[f.retira] || '', nombre: x[f.ret_nombre] || '', dni: x[f.ret_dni] || '',
       fecha: x[f.ret_fecha] ? fmt(new Date(x[f.ret_fecha]), 'dd/MM/yyyy HH:mm') : '', entrego: nombres('equipo', x[f.entrego], F.eq.nombre).join(', ') };
     d.firma_retiro = adj(x[f.f_ret]);
-    d.firma_retiro_sello = x[f.ret_fecha] && x[f.f_ret] ? 'Firmado ' + (x[f.f_ret_canal] === 'Papel' ? 'en papel' : 'electrónicamente') + ' el ' + d.retiro.fecha + (x[f.f_ret_canal] ? ' · ' + x[f.f_ret_canal].toLowerCase() : '') : '';
+    d.entregada_sin_firma = !!x[f.sin_firma];
+    d.firma_retiro_sello = x[f.ret_fecha] && x[f.f_ret] ? 'Firmado ' + (x[f.f_ret_canal] === 'Papel' ? 'en papel' : 'electrónicamente') + ' el ' + d.retiro.fecha + (x[f.f_ret_canal] ? ' · ' + x[f.f_ret_canal].toLowerCase() : '') : (x[f.sin_firma] ? 'Entregado sin firma de conformidad el ' + d.retiro.fecha : '');
   }
 
   if (tipo.tabla === 'ceramico') {
@@ -264,7 +267,7 @@ function armar(tipo, rec) {
     d.km = x[f.km] ? Number(x[f.km]).toLocaleString('es-AR') : '';
     d.estado = x[f.estado_barniz] || []; d.contaminacion = x[f.contaminacion] || [];
     d.micras = { capot: x[f.mc] || '', techo: x[f.mt] || '', baul: x[f.mb] || '', puertas: x[f.mp] || '', guardabarros: x[f.mg] || '' };
-    d.zonas = x[f.zonas] || ''; d.producto = x[f.producto] || ''; d.linea = x[f.linea] || '';
+    d.zonas = x[f.zonas] || ''; d.producto = x[f.producto] || ''; d.linea = x[f.producto] === 'Otro' ? [x[f.producto_otro], x[f.linea]].filter(Boolean).join(' · ') : (x[f.linea] || '');
     d.duracion = x[f.duracion] || ''; d.duracion_unidad = x[f.unidad] || ''; d.capas = x[f.capas] || ''; d.curado_ir = x[f.ir] || '';
     d.superficies = x[f.superficies] || []; d.curado_horas = x[f.curado] || '';
     d.proximo_mantenimiento = x[f.proximo] ? fmtFecha(x[f.proximo]) : ''; d.observaciones_entrega = x[f.obs] || '';
@@ -328,6 +331,20 @@ function firmar(tipo, p) {
   at.update(T[tipo.tabla], rec.id, upd);
   at.upload(rec.id, campo, b64, 'image/png', 'firma-' + mom + '-' + (x[f.numero] || rec.id) + '.png');
   return { ok: true, momento: mom, codigo: upd[f.codigo] };
+}
+
+/* ---------------- Entrega sin firma ---------------- */
+
+function entregarSinFirma(tipo, p) {
+  if (tipo.tabla !== 'ot') throw new Error('Solo la orden de trabajo se entrega sin firma.');
+  var a = abrir(tipo, p), rec = a.rec, f = tipo.f, x = rec.fields;
+  if (!x[f.f_in]) throw new Error('Primero tiene que estar firmado el ingreso.');
+  if (x[f.f_ret] || x[f.sin_firma]) throw new Error('Este vehículo ya figura como entregado.');
+  if (!p.quien) throw new Error('Elegí quién entregó el vehículo.');
+  var upd = {};
+  upd[f.sin_firma] = true; upd[f.ret_fecha] = new Date().toISOString(); upd[f.entrego] = [String(p.quien)];
+  at.update(T.ot, rec.id, upd);
+  return { ok: true };
 }
 
 /* ---------------- PDF ---------------- */

@@ -36,7 +36,7 @@
         <label class="campo"><span>Nombre y apellido de quien retira</span><input id="i-nombre" autocomplete="name"></label>
       </div>
 
-      <label class="campo" id="g-dni"><span>DNI</span><input id="i-dni" inputmode="numeric" placeholder="Sin puntos"></label>
+      <label class="campo" id="g-dni"><span>DNI (opcional)</span><input id="i-dni" inputmode="numeric" placeholder="Sin puntos"></label>
 
       <div id="g-imagen" hidden>
         <label class="check"><input type="checkbox" id="i-imagen" checked><span>Autorizo a Lothus a usar fotos y videos de mi vehículo en sus redes y su web.</span></label>
@@ -57,6 +57,8 @@
       <p>Tu firma quedó registrada. Código de verificación: <b id="codigo"></b></p>
       <div class="botones">
         <button class="btn prim" id="b-descargar">📄 Descargar mi copia en PDF</button>
+        <button class="btn" id="b-wa" hidden>💬 Enviar copia por WhatsApp</button>
+        <button class="btn" id="b-mail" hidden>✉️ Enviar copia por mail</button>
         <a class="btn" id="b-panel" hidden>← Volver al panel</a>
       </div>
     </div>
@@ -86,7 +88,6 @@
 
   function validar() {
     var ok = $('i-acepto').checked && !pad.vacio();
-    if (momento !== 'tecnico') ok = ok && $('i-dni').value.replace(/\D/g, '').length >= 7;
     if (momento === 'retiro') ok = ok && $('i-nombre').value.trim().length > 2;
     $('b-firmar').disabled = !ok;
   }
@@ -143,9 +144,26 @@
       .then(function (r) { R = r; return A.montar($('doc'), r.pagina, r.data); })
       .then(function (fr) { frame = fr; return A.pdf(fr, A.nombreArchivo(R)); })
       .then(function (p) { pdfBlob = p.blob; return A.api(A.con({ a: 'guardarPdf', pdf: p.dataUri })); })
-      .then(function () { $('form').hidden = true; $('listo').hidden = false; window.scrollTo(0, 0); })
+      .then(function () { $('form').hidden = true; $('listo').hidden = false; compartir(); window.scrollTo(0, 0); })
       .catch(function (e) { btn.disabled = false; btn.textContent = 'Firmar'; A.aviso(e.message, 'error'); });
   };
+
+  function compartir() {
+    if (!R || !R.staff || momento === 'tecnico' || !R.contacto) return;
+    $('b-wa').hidden = false; $('b-mail').hidden = false;
+    $('b-wa').disabled = !R.contacto.whatsapp; $('b-mail').disabled = !R.contacto.email;
+    $('b-wa').onclick = function () {
+      var d = R.data, nombre = (d.cliente.nombre || '').split(' ')[0];
+      var doc = { ot: 'orden de trabajo', ceramico: 'ficha técnica del tratamiento cerámico' }[R.tipo] || 'documento';
+      var txt = '¡Hola' + (nombre ? ', ' + nombre : '') + '! Te enviamos tu ' + doc + ' ' + d.numero + ' de Lothus, ya firmada. La podés ver y descargar acá: ' + R.links.ver;
+      window.open('https://wa.me/' + R.contacto.whatsapp + '?text=' + encodeURIComponent(txt), '_blank');
+    };
+    $('b-mail').onclick = function () {
+      var b = this, o = b.innerHTML; b.disabled = true; b.innerHTML = 'Enviando…';
+      A.api(A.con({ a: 'mail' })).then(function (r) { A.aviso('Copia enviada a ' + r.enviado + '.', 'ok'); })
+        .catch(function (e) { A.aviso(e.message, 'error'); }).then(function () { b.disabled = false; b.innerHTML = o; });
+    };
+  }
 
   $('b-descargar').onclick = function () { if (pdfBlob) A.descargar(pdfBlob, A.nombreArchivo(R)); };
   cargar();

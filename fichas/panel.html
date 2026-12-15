@@ -36,6 +36,12 @@
         <button class="btn" id="b-pdf">📄 Descargar PDF</button>
       </div>
       <button class="btn" id="b-tecnico" hidden>🛠 Firma del técnico</button>
+      <button class="btn" id="b-entregar" hidden>📦 Entregar sin firma</button>
+      <div id="entrega-box" class="aviso" hidden>
+        <div style="margin-bottom:8px">¿Quién entrega el vehículo?</div>
+        <select id="s-quien" style="width:100%;padding:12px;border-radius:10px;background:#000;color:#fff;border:1px solid #444;font:500 15px Poppins,Arial,sans-serif;margin-bottom:10px"></select>
+        <button class="btn prim" id="b-entregar-ok">Confirmar entrega sin firma</button>
+      </div>
       <button class="btn" id="b-ceramico" hidden>➕ Ficha técnica del cerámico</button>
       <a class="btn" id="b-airtable" target="_blank" rel="noopener">✏️ Completar datos en el sistema de gestión</a>
       <button class="btn" id="b-recargar">↻ Actualizar</button>
@@ -79,13 +85,15 @@
       $('titulo').textContent = r.nombreDoc;
       $('subt').textContent = (r.data.numero || '') + (r.data.fecha ? ' · ' + r.data.fecha : '');
       $('estado').textContent = r.estado || 'Borrador';
-      $('estado').className = 'chip ' + (/Firmada|Retirada|Convertido/.test(r.estado) ? 'ok' : 'pend');
+      $('estado').className = 'chip ' + (/Firmada|Retirada|Entregada|Convertido/.test(r.estado) ? 'ok' : 'pend');
       $('d-cliente').textContent = r.data.cliente.nombre || '—';
       $('d-vehiculo').textContent = [r.data.vehiculo.descripcion, r.data.vehiculo.patente].filter(Boolean).join(' · ') || '—';
       $('d-wa').textContent = r.data.cliente.whatsapp || '—';
       $('d-mail').textContent = r.data.cliente.email || '—';
       $('b-firmar').hidden = !r.puedeFirmar;
       $('b-firmar-m').textContent = r.momento ? '(' + MOM[r.momento] + ')' : '';
+      $('b-entregar').hidden = !(r.tipo === 'ot' && r.momento === 'retiro');
+      $('s-quien').innerHTML = '<option value="">Elegí una persona…</option>' + (r.equipo || []).map(function (e) { return '<option value="' + e.id + '">' + e.nombre + '</option>'; }).join('');
       $('b-tecnico').hidden = !(r.tipo === 'ceramico' && !r.data.firma_tecnico);
       $('b-ceramico').hidden = !(r.tipo === 'ot' && r.data.ceramico);
       $('b-ceramico').textContent = r.data.ficha_ceramico ? '🧪 Abrir ficha cerámico ' + r.data.ficha_ceramico : '➕ Crear ficha técnica del cerámico';
@@ -108,6 +116,14 @@
   $('b-firmar').onclick = function () { location.href = 'firmar.html?tipo=' + R.tipo + '&id=' + R.id + '&k=' + q.get('k'); };
   $('b-tecnico').onclick = function () { location.href = 'firmar.html?tipo=ceramico&id=' + R.id + '&k=' + q.get('k') + '&momento=tecnico'; };
   $('b-ceramico').onclick = function () { location.href = 'panel.html?accion=crear&tipo=ceramico&ot=' + R.id + '&k=' + q.get('k'); };
+  $('b-entregar').onclick = function () { $('entrega-box').hidden = !$('entrega-box').hidden; };
+  $('b-entregar-ok').onclick = function () {
+    var quien = $('s-quien').value;
+    if (!quien) { A.aviso('Elegí quién entrega el vehículo.', 'error'); return; }
+    var fin = ocupado(this, 'Guardando…');
+    A.api(A.con({ a: 'entregar', quien: quien })).then(function () { $('entrega-box').hidden = true; A.aviso('Listo: quedó registrada la entrega sin firma.', 'ok'); return cargar(); })
+      .catch(function (e) { A.aviso(e.message, 'error'); }).then(fin);
+  };
   $('b-print').onclick = function () { frame.contentWindow.focus(); frame.contentWindow.print(); };
   $('b-recargar').onclick = function () { A.aviso(''); cargar(); };
 
