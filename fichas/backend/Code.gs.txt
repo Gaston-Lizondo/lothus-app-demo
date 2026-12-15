@@ -1,0 +1,451 @@
+/**
+ * Lothus · Fichas (orden de trabajo, ficha cerámico, diagnóstico)
+ * Web app de Google Apps Script en la cuenta lothus.carwash@gmail.com.
+ *
+ * Única propiedad obligatoria (Configuración del proyecto → Propiedades del script):
+ *   AIRTABLE_TOKEN  token personal de Airtable (solo base Lothus - Gestión, permisos data.records:read y data.records:write)
+ * Opcionales (si no están, se usan los valores de DEFAULTS): STAFF_KEY, PAGES_URL, CLIENT_URL.
+ *
+ * Implementar → Nueva implementación → Aplicación web → Ejecutar como: yo · Acceso: cualquier persona.
+ */
+
+var BASE = 'appVYnOVuJG9xnDke';
+var TZ = 'America/Argentina/Buenos_Aires';
+var WA_LOTHUS = '5492213031111';
+
+var T = {
+  clientes: 'tblgBFNuOS5fLntaM', vehiculos: 'tblZbBKaK6vl7otLs', servicios: 'tblFiHTJPR62lr4NW',
+  turnos: 'tblr7Iquqk3z67FjX', equipo: 'tbllisMNWgSHlvlIg',
+  ot: 'tbl4769agGzLCilDz', ceramico: 'tbl8nH8JYLh6qGdwM', diagnostico: 'tblkOCO1cRwJnnyYP'
+};
+
+var F = {
+  cli: { nombre: 'fldnS90Hi9GqLY7C7', apellido: 'fldFdvmCX2pX9mvct', completo: 'fldOWxS9HBmH66D4B', wa: 'fldcQy3w1mS1LTTUk', email: 'fldgMU3L6hkUwEnWH', dni: 'fldFHpMNpNCCOyBSB' },
+  veh: { patente: 'fld8pj212klVogROW', marca: 'fld1G8uVs5RA2XR1G', modelo: 'fldGE6pbzvPALnRo7', tipo: 'fldrBRfDHoQCiTqqm', anio: 'fld9eho1eTOWzncZE', color: 'fldBAAxxYI8ykMOUv' },
+  srv: { nombre: 'fldFzH4k9RjbS2mgy', auto: 'fldvj4mlOyGLRthMZ', suv: 'fldVXMi1uG0w7NADQ', x4: 'fldvBXyqEU679mMey', util: 'fldaGpIaU92PD1vBi', cond: 'fldZUzdX4vt8cPn9N' },
+  tur: { fecha: 'fldM3qnlxjTFKAdHD', cliente: 'fldrrxj784k9aWdyC', vehiculo: 'fldSgbF9fNpC7RUc4', servicio: 'fldPyhHPWaukfKrR6', valor: 'fld9EwyRPOTGXgFlv' },
+  eq: { nombre: 'fldMtFJ373tmC3ixF' },
+  ot: {
+    numero: 'fld3pqWs7U5LEP4BN', turno: 'fldr2051pCJjSjm1B', cliente: 'fldkRr4gIJ22Umz06', vehiculo: 'fldtLkjKeffEN74is', servicio: 'fldbgA9MIAMS5yuZj',
+    ingreso: 'fldbBKa5vdKroiXt0', sucursal: 'fldklg5LYklUupT7G', recibio: 'flddRkj80FLTCK01p', km: 'fldv4lwL492x5su8g', combustible: 'fldR83wAimGyCHDuy',
+    valor: 'fld3B5yKtFotSAQl2', entrega: 'fld7xPqh2YrubrKtq', pedido: 'fld0vjbew52LhE3ku',
+    insp: { carroceria: 'fldBq0Y6ATL1uIKGD', cristales: 'fldCGBq5DRp948aij', opticas: 'fldfVIAGco95L3iU0', espejos: 'fld9AjHHWE31zwC3o', llantas: 'fldcZ75QuAJhUVwSU',
+      interior: 'fldAx0eGVIJ3X7K4X', alfombras: 'fldEjWeuSyE1Uba8a', audio: 'fld25JXdMS3KKYhe0', herramientas: 'fldxxRYyf0lVETZM7', documentacion: 'fld9TTczdf9cKfvCs' },
+    suciedad: 'fldvJQ0ohIMESWaOb', objetos: 'fldCCKPNpXti4ZhJ3', observaciones: 'fldnWsgaZbeLoKNcq',
+    m_arr_in: 'fldibQ2ES0X7cUly7', m_testigos: 'fldQaqUaaZMF0MRP1', m_cuales: 'fldNGG9TovGD0s4I0', m_fallas: 'fldt29x9BTgpcZjVR', m_arr_out: 'fldVwQI3s1aoMuKPK',
+    imagen: 'fldheDvF7tLdxhTFD', estado: 'fldquvMhSVwYD1yQG',
+    f_in: 'fldDnUF96U7P65pO7', f_in_fecha: 'fldRO3UQUcuxBlVsX', f_in_canal: 'fldFzssWLKAFdkAlN', f_in_dni: 'fldxf1kCZAHDiTghF',
+    retira: 'fldxkE43jt0vZAdTH', ret_nombre: 'fldX6peIKO1JGXsdV', ret_dni: 'fldGYTSj3tZfPYLvs', ret_fecha: 'flduI1Y0mkEIoOvvw', entrego: 'fldfcdpXALAhE0q4z',
+    f_ret: 'fldmO44gdXCSXIWVH', f_ret_canal: 'fldGo0UGQlLgCzwoS',
+    token: 'fldw9ubqpqf1u3Kg6', vence: 'fldkauGqjf13B6ulK', codigo: 'fldMaGyor4LZADfHJ', pdf: 'fldEj4EWn40A42GTv', pdf_link: 'flddl2WIMDASkIq38',
+    fichas: 'fldAXfqrNhfE6M2kj'
+  },
+  cer: {
+    numero: 'fldZmrCs05aTTj4a1', ot: 'fld0zwsCFw27uW129', cliente: 'fldxQb9Vmy8LKF16u', vehiculo: 'fldI1SpoShf42sxiw', fecha: 'fld2HFPmnX8gmluUw',
+    sucursal: 'fld5SIKkwDTyPoT7u', tecnico: 'fldyk1RphxLwj9vyT', km: 'fldFJDIEXbq9wAjjL', estado_barniz: 'fldniw944UcxH1XNL', contaminacion: 'fldBbjVow059M5707',
+    mc: 'fld5uFMEOjs6LJz8I', mt: 'fldvXkB6jDvyEjBuU', mb: 'fldpSzCTKzKRq2Y1K', mp: 'fldwGoZ0EvA9xTAKK', mg: 'fld1JADKNYWrCLOoV', zonas: 'fldPeIQ2KYIaIz9CT',
+    producto: 'fld5tw0UqWXe3lM90', linea: 'fldaoaimzLlyJxRVC', duracion: 'fldp6PC3bnZYNmTOb', unidad: 'fldywHb6eRFNNwI4k', capas: 'fld9t6Hw4GJiiauf2',
+    ir: 'fldbS6E4cXDh0FEuz', superficies: 'fldn5JXkVZZDOgb6E', curado: 'fldBQxV3EKCTu8DMD', proximo: 'fld6CjYjAlOvFkq1u', obs: 'fldrW5S8i9bRq7Uxj',
+    estado: 'fld3yrtJZrWNQ1Vqh', f_tec: 'fld4Ik5ruGwGsP3Te', f_cli: 'fldIxfJ4ROGznBs3q', f_fecha: 'fldyZFWu6Eboqzc06', f_canal: 'fld2b9yV6hUEExOFj',
+    token: 'fldImdfzhmrGLUF2x', vence: 'fldeusjCPDZv6wGwx', codigo: 'fld5hFXFlH7CncHBX', pdf: 'fldnQ0Iauk87jgz53', pdf_link: 'fldBtjjlwUPVtwWou'
+  },
+  dia: {
+    numero: 'fldUBSDAZ16PUXZZF', turno: 'fldV2tBQh5PzQ2Co4', cliente: 'fld0MXTJTDvoGq2wm', vehiculo: 'fldzW5TIxzy68Wari', fecha: 'fldAwvARQsHXRQIbH',
+    sucursal: 'fldgspsnzep66dipT', reviso: 'fldv6uZLyKh8tfNk2', notas: 'fldl5dMlhV1zVRSHY', estado: 'fldCnxxnAcJDfdKZ2', token: 'fldiodXI6X9RVqAEH',
+    codigo: 'fldivjzpkjY76akmf', pdf: 'fldfR2BVnliCUkbQ5', pdf_link: 'fldmeuzNlDQXuzi0N', detectado: 'fldgl4J9tq0XGhizX', recomendado: 'fldWdvHkTXLvyJHfm',
+    cer_producto: 'fld6QhUBF1Rh86ccb', valido: 'fldTtf7hTrGOUwGeI',
+    precio: { descontaminado: 'fldZ35uN6XNSVG6tI', abrillantado: 'fldXVsP5eYXiMB58a', sanitizacion: 'fldi0DZ9k7YYVATTO', opticas: 'fldhCOGFXNrHq0ZGi', motor: 'fld32lmerFPR7T8l7', ceramico: 'fldHmRmCXuHu1ZBwb' }
+  }
+};
+
+// Ítems del diagnóstico, en el orden de Miguel
+var ITEMS = [
+  { key: 'descontaminado', nombre: 'Descontaminado Químico', srv: 'recGpN7h9LokY2KIo' },
+  { key: 'abrillantado', nombre: 'Abrillantado 3 en 1', srv: 'recgcoAYAH17e3pLE' },
+  { key: 'sanitizacion', nombre: 'Lavado Full + Sanitización de interiores', srv: 'recW37q2dSHuqzwGQ' },
+  { key: 'opticas', nombre: 'Pulido y Restauración de Ópticas', srv: 'recStjKrxuuEpdxz4' },
+  { key: 'motor', nombre: 'Lavado Full + Detallado de Motor', srv: 'recXsGbCYPmIFo7u5' },
+  { key: 'ceramico', nombre: 'Tratamiento Cerámico', srv: { 'Ceramic Pro': 'rec5AY4Xm1QrQe0dh', 'Soft99': 'recxtIi1kbtWUju3b' } }
+];
+
+var TIPOS = {
+  ot: { tabla: 'ot', f: F.ot, pagina: 'orden-de-trabajo.html', nombre: 'Orden de trabajo' },
+  ceramico: { tabla: 'ceramico', f: F.cer, pagina: 'ficha-ceramico.html', nombre: 'Ficha técnica de tratamiento cerámico' },
+  diagnostico: { tabla: 'diagnostico', f: F.dia, pagina: 'diagnostico.html', nombre: 'Diagnóstico de tu vehículo' }
+};
+
+/* ---------------- Entrada ---------------- */
+
+function doGet(e) { return responder(function () { return manejar(e.parameter || {}); }); }
+function doPost(e) {
+  return responder(function () {
+    var p = JSON.parse((e.postData && e.postData.contents) || '{}');
+    return manejar(p);
+  });
+}
+
+function responder(fn) {
+  var out;
+  try { out = fn(); } catch (err) { out = { ok: false, error: String(err && err.message || err) }; console.error(err); }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function manejar(p) {
+  var a = p.a;
+  if (a === 'ping') return { ok: true, hora: ahoraTxt() };
+  var tipo = TIPOS[p.tipo];
+  if (!tipo) throw new Error('Tipo de ficha desconocido.');
+
+  if (a === 'crear') { esStaff(p); return crear(tipo, p); }
+  if (a === 'datos') return datos(tipo, p);
+  if (a === 'firmar') return firmar(tipo, p);
+  if (a === 'guardarPdf') return guardarPdf(tipo, p);
+  if (a === 'mail') { esStaff(p); return mail(tipo, p); }
+  throw new Error('Acción desconocida.');
+}
+
+/* ---------------- Acceso ---------------- */
+
+var DEFAULTS = {
+  STAFF_KEY: '__STAFF_KEY__',
+  PAGES_URL: 'https://gaston-lizondo.github.io/lothus-app-demo/fichas/',
+  CLIENT_URL: 'https://gaston-lizondo.github.io/lothus-app-demo/fichas/'
+};
+function prop(k) { return PropertiesService.getScriptProperties().getProperty(k) || DEFAULTS[k] || ''; }
+function esStaff(p) { if (!p.k || p.k !== prop('STAFF_KEY')) throw new Error('Clave del equipo inválida.'); return true; }
+
+// Devuelve el registro: el equipo entra con id + clave; el cliente con su token.
+function abrir(tipo, p) {
+  var rec, staff = false;
+  if (p.id) { esStaff(p); staff = true; rec = at.get(T[tipo.tabla], p.id); }
+  else if (p.t) {
+    var r = at.list(T[tipo.tabla], "{" + tipo.f.token + "}='" + String(p.t).replace(/'/g, '') + "'");
+    if (!r.length) throw new Error('El link no es válido. Pedile uno nuevo a Lothus.');
+    rec = r[0];
+  } else throw new Error('Falta el código del documento.');
+  return { rec: rec, staff: staff };
+}
+
+/* ---------------- Crear desde un turno ---------------- */
+
+function crear(tipo, p) {
+  var f = tipo.f, campos = {};
+  if (p.turno) {
+    var tu = at.get(T.turnos, p.turno).fields;
+    var inversa = { ot: 'fldl9NCVNpfx6Pd7p', diagnostico: 'fldQbDS6zmXQoJaMF' }[tipo.tabla];
+    var existente = (inversa && tu[inversa]) ? tu[inversa].map(function (id) { return { id: id }; }) : [];
+    if (f.turno) campos[f.turno] = [p.turno];
+    campos[f.cliente] = tu[F.tur.cliente] || [];
+    campos[f.vehiculo] = tu[F.tur.vehiculo] || [];
+    if (tipo.tabla === 'ot') {
+      campos[f.servicio] = tu[F.tur.servicio] || [];
+      if (tu[F.tur.fecha]) campos[f.ingreso] = tu[F.tur.fecha];
+      if (tu[F.tur.valor]) campos[f.valor] = tu[F.tur.valor];
+    }
+    if (p.reusar !== false && existente.length && f.turno) return { ok: true, id: existente[0].id, nuevo: false };
+  }
+  if (p.ot && tipo.tabla === 'ceramico') {
+    var o = at.get(T.ot, p.ot).fields;
+    if (o[F.ot.fichas] && o[F.ot.fichas].length && p.reusar !== false) return { ok: true, id: o[F.ot.fichas][0], nuevo: false };
+    campos[f.ot] = [p.ot]; campos[f.cliente] = o[F.ot.cliente] || []; campos[f.vehiculo] = o[F.ot.vehiculo] || []; campos[f.km] = o[F.ot.km] || null;
+  }
+  campos[f.sucursal] = '29 y 44 · La Plata';
+  if (f.fecha) campos[f.fecha] = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  campos[f.estado] = 'Borrador';
+  var nuevo = at.create(T[tipo.tabla], campos);
+  return { ok: true, id: nuevo.id, nuevo: true };
+}
+
+/* ---------------- Datos para la ficha ---------------- */
+
+function datos(tipo, p) {
+  var a = abrir(tipo, p), rec = a.rec, f = tipo.f, x = rec.fields;
+  // Completa cliente, vehículo y servicio desde el turno si faltan
+  if (a.staff && f.turno && x[f.turno] && (!x[f.cliente] || !x[f.vehiculo])) {
+    var tu = at.get(T.turnos, x[f.turno][0]).fields, upd = {};
+    if (!x[f.cliente]) upd[f.cliente] = tu[F.tur.cliente] || [];
+    if (!x[f.vehiculo]) upd[f.vehiculo] = tu[F.tur.vehiculo] || [];
+    if (tipo.tabla === 'ot' && !x[f.servicio]) upd[f.servicio] = tu[F.tur.servicio] || [];
+    if (tipo.tabla === 'ot' && !x[f.valor] && tu[F.tur.valor]) upd[f.valor] = tu[F.tur.valor];
+    if (tipo.tabla === 'ot' && !x[f.ingreso] && tu[F.tur.fecha]) upd[f.ingreso] = tu[F.tur.fecha];
+    rec = at.update(T[tipo.tabla], rec.id, upd); x = rec.fields;
+  }
+  // Asegura el token del link
+  if (a.staff && (!x[f.token] || (f.vence && x[f.vence] && new Date(x[f.vence]) < new Date() && !firmado(tipo, x)))) {
+    var upd2 = {}; upd2[f.token] = Utilities.getUuid().replace(/-/g, '');
+    if (f.vence) upd2[f.vence] = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+    if (!x[f.estado] || x[f.estado] === 'Borrador') upd2[f.estado] = tipo.tabla === 'diagnostico' ? 'Enviado' : 'Para firmar';
+    rec = at.update(T[tipo.tabla], rec.id, upd2); x = rec.fields;
+  }
+  var d = armar(tipo, rec);
+  var cli = d.cliente || {};
+  var link = (prop('CLIENT_URL') || prop('PAGES_URL')) + 'firmar.html?tipo=' + p.tipo + '&t=' + x[f.token];
+  var ver = (prop('CLIENT_URL') || prop('PAGES_URL')) + 'ver.html?tipo=' + p.tipo + '&t=' + x[f.token];
+  return {
+    ok: true, staff: a.staff, id: rec.id, tipo: p.tipo, pagina: tipo.pagina, nombreDoc: tipo.nombre,
+    data: d, estado: x[f.estado] || '', token: x[f.token],
+    puedeFirmar: puedeFirmar(tipo, x), momento: momento(tipo, x),
+    links: { firmar: link, ver: ver, airtable: 'https://airtable.com/' + BASE + '/' + T[tipo.tabla] + '/' + rec.id },
+    contacto: a.staff ? { whatsapp: waNumero(cli.whatsapp), email: cli.email || '' } : null,
+    pdf: x[f.pdf_link] || ''
+  };
+}
+
+function firmado(tipo, x) {
+  var f = tipo.f;
+  if (tipo.tabla === 'ot') return !!(x[f.f_in] && x[f.f_ret]);
+  if (tipo.tabla === 'ceramico') return !!x[f.f_cli];
+  return true;
+}
+function momento(tipo, x) {
+  var f = tipo.f;
+  if (tipo.tabla === 'ot') return !x[f.f_in] ? 'ingreso' : (!x[f.f_ret] ? 'retiro' : '');
+  if (tipo.tabla === 'ceramico') return !x[f.f_cli] ? 'cliente' : '';
+  return '';
+}
+function puedeFirmar(tipo, x) {
+  if (tipo.tabla === 'diagnostico') return false;
+  if (!momento(tipo, x)) return false;
+  var v = tipo.f.vence && x[tipo.f.vence];
+  return !v || new Date(v) > new Date();
+}
+
+function nombres(tabla, ids, campo) {
+  if (!ids || !ids.length) return [];
+  return at.getMany(T[tabla], ids).map(function (r) { return r.fields[campo] || ''; });
+}
+
+function armar(tipo, rec) {
+  var x = rec.fields, f = tipo.f, d = {};
+  var cli = x[f.cliente] && x[f.cliente].length ? at.get(T.clientes, x[f.cliente][0]).fields : {};
+  var veh = x[f.vehiculo] && x[f.vehiculo].length ? at.get(T.vehiculos, x[f.vehiculo][0]).fields : {};
+  d.cliente = {
+    nombre: cli[F.cli.completo] || [cli[F.cli.nombre], cli[F.cli.apellido]].filter(Boolean).join(' '),
+    dni: cli[F.cli.dni] || '', whatsapp: cli[F.cli.wa] || '', email: cli[F.cli.email] || ''
+  };
+  d.vehiculo = {
+    marca: veh[F.veh.marca] || '', modelo: veh[F.veh.modelo] || '', anio: veh[F.veh.anio] || '', patente: veh[F.veh.patente] || '',
+    color: veh[F.veh.color] || '', tipo: veh[F.veh.tipo] || ''
+  };
+  d.vehiculo.descripcion = [d.vehiculo.marca, d.vehiculo.modelo].filter(Boolean).join(' ');
+  d.sucursal = x[f.sucursal] || '';
+  d.numero = x[f.numero] || '';
+  d.codigo = x[f.codigo] ? 'Verificación: ' + x[f.codigo] : '';
+  d.copia = 'Original Lothus · Copia cliente';
+
+  if (tipo.tabla === 'ot') {
+    var ing = x[f.ingreso] ? new Date(x[f.ingreso]) : null;
+    d.fecha = ing ? fmt(ing, 'dd/MM/yyyy') : ''; d.hora = ing ? fmt(ing, 'HH:mm') : '';
+    d.recibio = nombres('equipo', x[f.recibio], F.eq.nombre).join(', ');
+    d.km = x[f.km] ? Number(x[f.km]).toLocaleString('es-AR') : ''; d.combustible = x[f.combustible] || '';
+    var srvs = x[f.servicio] && x[f.servicio].length ? at.getMany(T.servicios, x[f.servicio]) : [];
+    d.servicio = srvs.map(function (s) { return s.fields[F.srv.nombre]; }).join(' + ');
+    var conds = srvs.map(function (s) { return s.fields[F.srv.cond] || ''; });
+    d.motor_aplica = conds.indexOf('Motor') >= 0; d.ceramico = conds.indexOf('Cerámico') >= 0;
+    d.valor = x[f.valor] || ''; d.entrega_estimada = x[f.entrega] || ''; d.pedido = x[f.pedido] || '';
+    d.insp = {}; Object.keys(f.insp).forEach(function (k) { d.insp[k] = x[f.insp[k]] || ''; });
+    d.suciedad = x[f.suciedad] || ''; d.objetos = x[f.objetos] || ''; d.observaciones = x[f.observaciones] || '';
+    d.motor = d.motor_aplica ? { arranque_ingreso: x[f.m_arr_in] || '', testigos: x[f.m_testigos] || '', testigos_cuales: x[f.m_cuales] || '',
+      fallas: x[f.m_fallas] || '', arranque_egreso: x[f.m_arr_out] || '' } : null;
+    d.ficha_ceramico = x[f.fichas] && x[f.fichas].length ? (at.get(T.ceramico, x[f.fichas][0]).fields[F.cer.numero] || '') : '';
+    d.imagen_autoriza = x[f.imagen] || 'Sí';
+    d.firma_ingreso = adj(x[f.f_in]);
+    d.firma_ingreso_sello = x[f.f_in_fecha] ? 'Firmado ' + (x[f.f_in_canal] === 'Papel' ? 'en papel' : 'electrónicamente') + ' el ' + fmt(new Date(x[f.f_in_fecha]), 'dd/MM/yyyy HH:mm') + (x[f.f_in_canal] ? ' · ' + x[f.f_in_canal].toLowerCase() : '') : '';
+    d.retiro = { quien: x[f.retira] || '', nombre: x[f.ret_nombre] || '', dni: x[f.ret_dni] || '',
+      fecha: x[f.ret_fecha] ? fmt(new Date(x[f.ret_fecha]), 'dd/MM/yyyy HH:mm') : '', entrego: nombres('equipo', x[f.entrego], F.eq.nombre).join(', ') };
+    d.firma_retiro = adj(x[f.f_ret]);
+    d.firma_retiro_sello = x[f.ret_fecha] && x[f.f_ret] ? 'Firmado ' + (x[f.f_ret_canal] === 'Papel' ? 'en papel' : 'electrónicamente') + ' el ' + d.retiro.fecha + (x[f.f_ret_canal] ? ' · ' + x[f.f_ret_canal].toLowerCase() : '') : '';
+  }
+
+  if (tipo.tabla === 'ceramico') {
+    d.fecha = x[f.fecha] ? fmtFecha(x[f.fecha]) : '';
+    d.orden = x[f.ot] && x[f.ot].length ? (at.get(T.ot, x[f.ot][0]).fields[F.ot.numero] || '') : '';
+    d.tecnico = nombres('equipo', x[f.tecnico], F.eq.nombre).join(', ');
+    d.km = x[f.km] ? Number(x[f.km]).toLocaleString('es-AR') : '';
+    d.estado = x[f.estado_barniz] || []; d.contaminacion = x[f.contaminacion] || [];
+    d.micras = { capot: x[f.mc] || '', techo: x[f.mt] || '', baul: x[f.mb] || '', puertas: x[f.mp] || '', guardabarros: x[f.mg] || '' };
+    d.zonas = x[f.zonas] || ''; d.producto = x[f.producto] || ''; d.linea = x[f.linea] || '';
+    d.duracion = x[f.duracion] || ''; d.duracion_unidad = x[f.unidad] || ''; d.capas = x[f.capas] || ''; d.curado_ir = x[f.ir] || '';
+    d.superficies = x[f.superficies] || []; d.curado_horas = x[f.curado] || '';
+    d.proximo_mantenimiento = x[f.proximo] ? fmtFecha(x[f.proximo]) : ''; d.observaciones_entrega = x[f.obs] || '';
+    d.firma_tecnico = adj(x[f.f_tec]); d.firma_cliente = adj(x[f.f_cli]);
+    d.firma_cliente_sello = x[f.f_fecha] ? 'Firmado ' + (x[f.f_canal] === 'Papel' ? 'en papel' : 'electrónicamente') + ' el ' + fmt(new Date(x[f.f_fecha]), 'dd/MM/yyyy HH:mm') + (x[f.f_canal] ? ' · ' + x[f.f_canal].toLowerCase() : '') : '';
+  }
+
+  if (tipo.tabla === 'diagnostico') {
+    d.fecha = x[f.fecha] ? fmtFecha(x[f.fecha]) : '';
+    d.valido_hasta = x[f.valido] ? fmtFecha(String(x[f.valido]).slice(0, 10)) : '';
+    d.reviso = nombres('equipo', x[f.reviso], F.eq.nombre).join(', ');
+    d.notas = x[f.notas] || '';
+    var detect = x[f.detectado] || [], reco = x[f.recomendado] || '', prod = x[f.cer_producto] || 'Ceramic Pro';
+    var col = { 'Auto': F.srv.auto, 'SUV': F.srv.suv, '4x4': F.srv.x4, 'Utilitario': F.srv.util }[d.vehiculo.tipo];
+    var ids = ITEMS.map(function (it) { return typeof it.srv === 'string' ? it.srv : it.srv[prod]; });
+    var precios = {}; at.getMany(T.servicios, ids).forEach(function (s) { precios[s.id] = col ? s.fields[col] : null; });
+    d.items = {};
+    ITEMS.forEach(function (it) {
+      var sid = typeof it.srv === 'string' ? it.srv : it.srv[prod];
+      var manual = x[f.precio[it.key]];
+      var precio = manual || precios[sid] || '';
+      d.items[it.key] = { marcado: detect.indexOf(it.nombre) >= 0, recomendado: reco === it.nombre,
+        precio: precio, precio_txt: precio ? Number(precio).toLocaleString('es-AR') : '' };
+    });
+    d.items.ceramico.producto = x[f.cer_producto] || '';
+  }
+  return d;
+}
+
+/* ---------------- Firma ---------------- */
+
+function firmar(tipo, p) {
+  var a = abrir(tipo, p), rec = a.rec, f = tipo.f, x = rec.fields;
+  if (!p.firma || String(p.firma).indexOf('data:image/png;base64,') !== 0) throw new Error('Falta la firma.');
+  var mom = p.momento || momento(tipo, x);
+  if (mom !== 'tecnico' && !puedeFirmar(tipo, x)) throw new Error('Este documento ya está firmado o el link venció. Pedile uno nuevo a Lothus.');
+  if (mom === 'tecnico' && !a.staff) throw new Error('La firma del técnico se hace desde el panel del equipo.');
+  var b64 = String(p.firma).split(',')[1];
+  var canal = a.staff ? 'Mostrador' : 'A distancia';
+  if (p.canal && a.staff) canal = p.canal;
+  var ahora = new Date().toISOString(), upd = {}, campo;
+
+  if (tipo.tabla === 'ot' && mom === 'ingreso') {
+    campo = f.f_in; upd[f.f_in_fecha] = ahora; upd[f.f_in_canal] = canal; upd[f.f_in_dni] = String(p.dni || '').trim();
+    upd[f.imagen] = p.imagen === 'No' ? 'No' : 'Sí'; upd[f.estado] = 'Firmada';
+  } else if (tipo.tabla === 'ot' && mom === 'retiro') {
+    campo = f.f_ret; upd[f.ret_fecha] = ahora; upd[f.f_ret_canal] = canal;
+    upd[f.retira] = p.retira === 'Tercero' ? 'Tercero' : 'Titular';
+    upd[f.ret_nombre] = String(p.nombre || '').trim(); upd[f.ret_dni] = String(p.dni || '').trim(); upd[f.estado] = 'Retirada';
+  } else if (tipo.tabla === 'ceramico' && mom === 'cliente') {
+    campo = f.f_cli; upd[f.f_fecha] = ahora; upd[f.f_canal] = canal; upd[f.estado] = 'Firmada';
+  } else if (tipo.tabla === 'ceramico' && mom === 'tecnico') {
+    campo = f.f_tec;
+  } else throw new Error('No hay nada para firmar en este documento.');
+
+  // Código de verificación: huella del contenido firmado
+  var huella = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(x) + '|' + mom + '|' + ahora + '|' + b64.slice(0, 200));
+  var hex = huella.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('').toUpperCase();
+  upd[f.codigo] = hex.slice(0, 4) + '-' + hex.slice(4, 8);
+
+  at.update(T[tipo.tabla], rec.id, upd);
+  at.upload(rec.id, campo, b64, 'image/png', 'firma-' + mom + '-' + (x[f.numero] || rec.id) + '.png');
+  return { ok: true, momento: mom, codigo: upd[f.codigo] };
+}
+
+/* ---------------- PDF ---------------- */
+
+function guardarPdf(tipo, p) {
+  var a = abrir(tipo, p), rec = a.rec, f = tipo.f, x = rec.fields;
+  if (!p.pdf) throw new Error('Falta el PDF.');
+  var b64 = String(p.pdf).replace(/^data:application\/pdf;(filename=[^;]*;)?base64,/, '');
+  var nombre = archivo(tipo, x);
+  var blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', nombre);
+  var carpeta = carpetaMes();
+  var viejos = carpeta.getFilesByName(nombre); while (viejos.hasNext()) viejos.next().setTrashed(true);
+  var file = carpeta.createFile(blob);
+  var upd = {}; upd[f.pdf_link] = file.getUrl(); upd[f.pdf] = [];
+  at.update(T[tipo.tabla], rec.id, upd);
+  at.upload(rec.id, f.pdf, b64, 'application/pdf', nombre);
+  return { ok: true, archivo: nombre, drive: file.getUrl() };
+}
+
+function archivo(tipo, x) {
+  var f = tipo.f;
+  var pref = { ot: 'Orden de trabajo', ceramico: 'Ficha ceramico', diagnostico: 'Diagnostico' }[tipo.tabla];
+  return pref + ' ' + (x[f.numero] || '') + '.pdf';
+}
+
+function carpetaMes() {
+  var raiz = carpeta(DriveApp.getRootFolder(), 'Lothus · Documentos firmados');
+  return carpeta(raiz, Utilities.formatDate(new Date(), TZ, 'yyyy-MM'));
+}
+function carpeta(padre, nombre) {
+  var it = padre.getFoldersByName(nombre);
+  return it.hasNext() ? it.next() : padre.createFolder(nombre);
+}
+
+/* ---------------- Mail ---------------- */
+
+function mail(tipo, p) {
+  var r = datos(tipo, p), d = r.data, para = p.email || d.cliente.email;
+  if (!para) throw new Error('El cliente no tiene mail cargado.');
+  var rec = at.get(T[tipo.tabla], r.id), x = rec.fields, f = tipo.f;
+  var adjuntos = [];
+  if (x[f.pdf] && x[f.pdf].length) {
+    adjuntos.push(UrlFetchApp.fetch(x[f.pdf][0].url).getBlob().setName(x[f.pdf][0].filename || archivo(tipo, x)));
+  }
+  var nombre = (d.cliente.nombre || '').split(' ')[0] || '';
+  var titulo = tipo.nombre + ' ' + d.numero + ' · Lothus Car Wash';
+  var accion = r.puedeFirmar ? 'Revisala y firmala desde este link:' : 'La podés ver cuando quieras desde este link:';
+  var link = r.puedeFirmar ? r.links.firmar : r.links.ver;
+  var html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#000204;line-height:1.5">' +
+    '<p>¡Hola' + (nombre ? ', ' + esc(nombre) : '') + '!</p>' +
+    '<p>Te enviamos tu <b>' + esc(tipo.nombre.toLowerCase()) + ' ' + esc(d.numero) + '</b>' + (d.vehiculo.patente ? ' del vehículo ' + esc(d.vehiculo.patente) : '') + '. ' + accion + '</p>' +
+    '<p><a href="' + link + '" style="display:inline-block;background:#F8972D;color:#000204;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:99px">Abrir documento</a></p>' +
+    (adjuntos.length ? '<p>También va adjunto en PDF.</p>' : '') +
+    '<p>Cualquier consulta, escribinos por WhatsApp al 0221 303-1111.</p>' +
+    '<p style="color:#5B5E63;font-size:12px">Lothus Car Wash · Calle 29 N° 580, entre 43 y 44, La Plata · Llevamos el lujo a otro nivel</p></div>';
+  MailApp.sendEmail({ to: para, subject: titulo, body: 'Abrí tu documento: ' + link, htmlBody: html, attachments: adjuntos, name: 'Lothus Car Wash' });
+  return { ok: true, enviado: para };
+}
+
+/* ---------------- Airtable ---------------- */
+
+var at = {
+  req: function (method, url, body) {
+    var opt = { method: method, muteHttpExceptions: true, contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + prop('AIRTABLE_TOKEN') } };
+    if (body) opt.payload = JSON.stringify(body);
+    var res = UrlFetchApp.fetch(url, opt), code = res.getResponseCode(), txt = res.getContentText();
+    if (code >= 300) throw new Error('Airtable ' + code + ': ' + txt.slice(0, 300));
+    return JSON.parse(txt);
+  },
+  url: function (tabla, extra) { return 'https://api.airtable.com/v0/' + BASE + '/' + tabla + (extra || ''); },
+  get: function (tabla, id) { return this.req('get', this.url(tabla, '/' + id + '?returnFieldsByFieldId=true')); },
+  list: function (tabla, formula) {
+    var q = '?returnFieldsByFieldId=true&pageSize=100' + (formula ? '&filterByFormula=' + encodeURIComponent(formula) : '');
+    return this.req('get', this.url(tabla, q)).records || [];
+  },
+  getMany: function (tabla, ids) {
+    if (!ids || !ids.length) return [];
+    var orden = {}; ids.forEach(function (id, i) { orden[id] = i; });
+    var r = this.list(tabla, 'OR(' + ids.map(function (id) { return "RECORD_ID()='" + id + "'"; }).join(',') + ')');
+    return r.sort(function (a, b) { return orden[a.id] - orden[b.id]; });
+  },
+  create: function (tabla, fields) { return this.req('post', this.url(tabla, '?returnFieldsByFieldId=true'), { fields: fields, typecast: true }); },
+  update: function (tabla, id, fields) { return this.req('patch', this.url(tabla, '/' + id + '?returnFieldsByFieldId=true'), { fields: fields, typecast: true }); },
+  upload: function (recId, fieldId, b64, contentType, filename) {
+    return this.req('post', 'https://content.airtable.com/v0/' + BASE + '/' + recId + '/' + fieldId + '/uploadAttachment',
+      { contentType: contentType, file: b64, filename: filename });
+  }
+};
+
+/* ---------------- Utilidades ---------------- */
+
+// Devuelve la última imagen adjunta como data URL, para que el PDF la pueda dibujar sin problemas de permisos
+function adj(a) {
+  if (!a || !a.length) return '';
+  var at0 = a[a.length - 1];
+  try {
+    var blob = UrlFetchApp.fetch(at0.url).getBlob();
+    return 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  } catch (e) { return at0.url; }
+}
+function fmt(d, p) { return Utilities.formatDate(d, TZ, p); }
+function fmtFecha(s) { var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s); }
+function ahoraTxt() { return fmt(new Date(), 'dd/MM/yyyy HH:mm'); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function waNumero(n) {
+  var d = String(n || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.indexOf('549') === 0) return d;
+  if (d.indexOf('54') === 0) return '549' + d.slice(2);
+  if (d.charAt(0) === '0') d = d.slice(1);
+  d = d.replace(/^(\d{2,4})15(\d{6,8})$/, '$1$2');
+  return d.length === 10 ? '549' + d : d;
+}
+
+/** Ejecutar una vez desde el editor para autorizar Drive, Gmail y conexiones externas. */
+function autorizar() {
+  carpetaMes();
+  console.log('Carpeta lista. Token cargado: ' + !!prop('AIRTABLE_TOKEN') + ' · Clave del equipo: ' + !!prop('STAFF_KEY'));
+  console.log('Mails disponibles hoy: ' + MailApp.getRemainingDailyQuota());
+}
