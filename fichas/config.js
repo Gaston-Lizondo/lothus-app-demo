@@ -1,4 +1,4 @@
-/* Dirección del sistema (web app de Apps Script en la cuenta de Lothus). Se completa al implementarlo. */
+/* Dirección del sistema (web app de Apps Script en la cuenta de Lothus). */
 window.LOTHUS_CFG = {
-  api: ''
+  api: 'https://script.google.com/macros/s/AKfycbyrMlbwAHLn9Ao77DufUWtkzTVC_YwA0NP7L0uo_Le2JKKhTjWsmeQTJj-bnVGtf-kd/exec'
 };
