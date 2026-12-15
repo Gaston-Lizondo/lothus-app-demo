@@ -410,8 +410,8 @@ var at = {
     var r = this.list(tabla, 'OR(' + ids.map(function (id) { return "RECORD_ID()='" + id + "'"; }).join(',') + ')');
     return r.sort(function (a, b) { return orden[a.id] - orden[b.id]; });
   },
-  create: function (tabla, fields) { return this.req('post', this.url(tabla, '?returnFieldsByFieldId=true'), { fields: fields, typecast: true }); },
-  update: function (tabla, id, fields) { return this.req('patch', this.url(tabla, '/' + id + '?returnFieldsByFieldId=true'), { fields: fields, typecast: true }); },
+  create: function (tabla, fields) { return this.req('post', this.url(tabla), { fields: fields, typecast: true, returnFieldsByFieldId: true }); },
+  update: function (tabla, id, fields) { return this.req('patch', this.url(tabla, '/' + id), { fields: fields, typecast: true, returnFieldsByFieldId: true }); },
   upload: function (recId, fieldId, b64, contentType, filename) {
     return this.req('post', 'https://content.airtable.com/v0/' + BASE + '/' + recId + '/' + fieldId + '/uploadAttachment',
       { contentType: contentType, file: b64, filename: filename });
