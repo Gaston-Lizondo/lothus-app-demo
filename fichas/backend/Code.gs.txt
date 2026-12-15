@@ -24,7 +24,7 @@ var F = {
   veh: { patente: 'fld8pj212klVogROW', marca: 'fld1G8uVs5RA2XR1G', modelo: 'fldGE6pbzvPALnRo7', tipo: 'fldrBRfDHoQCiTqqm', anio: 'fld9eho1eTOWzncZE', color: 'fldBAAxxYI8ykMOUv' },
   srv: { nombre: 'fldFzH4k9RjbS2mgy', auto: 'fldvj4mlOyGLRthMZ', suv: 'fldVXMi1uG0w7NADQ', x4: 'fldvBXyqEU679mMey', util: 'fldaGpIaU92PD1vBi', cond: 'fldZUzdX4vt8cPn9N' },
   tur: { fecha: 'fldM3qnlxjTFKAdHD', cliente: 'fldrrxj784k9aWdyC', vehiculo: 'fldSgbF9fNpC7RUc4', servicio: 'fldPyhHPWaukfKrR6', valor: 'fld9EwyRPOTGXgFlv' },
-  eq: { nombre: 'fldMtFJ373tmC3ixF' },
+  eq: { nombre: 'fldMtFJ373tmC3ixF', firma: 'fldjxWNIeQzM5QPNP' },
   ot: {
     numero: 'fld3pqWs7U5LEP4BN', turno: 'fldr2051pCJjSjm1B', cliente: 'fldkRr4gIJ22Umz06', vehiculo: 'fldtLkjKeffEN74is', servicio: 'fldbgA9MIAMS5yuZj',
     ingreso: 'fldbBKa5vdKroiXt0', sucursal: 'fldklg5LYklUupT7G', recibio: 'flddRkj80FLTCK01p', km: 'fldv4lwL492x5su8g', combustible: 'fldR83wAimGyCHDuy',
@@ -185,7 +185,7 @@ function datos(tipo, p) {
   return {
     ok: true, staff: a.staff, id: rec.id, tipo: p.tipo, pagina: tipo.pagina, nombreDoc: tipo.nombre,
     data: d, estado: (tipo.tabla === 'ot' && x[f.sin_firma]) ? 'Entregada sin firma' : (x[f.estado] || ''), token: x[f.token],
-    equipo: (a.staff && tipo.tabla === 'ot') ? at.list(T.equipo, '').map(function (r) { return { id: r.id, nombre: r.fields[F.eq.nombre] || '' }; }).filter(function (e) { return e.nombre; }) : [],
+    equipo: (a.staff && (tipo.tabla === 'ot' || tipo.tabla === 'ceramico')) ? at.list(T.equipo, '').map(function (r) { return { id: r.id, nombre: r.fields[F.eq.nombre] || '', firma: !!(r.fields[F.eq.firma] && r.fields[F.eq.firma].length) }; }).filter(function (e) { return e.nombre; }) : [],
     puedeFirmar: puedeFirmar(tipo, x), momento: momento(tipo, x),
     links: { firmar: link, ver: ver, airtable: 'https://airtable.com/' + BASE + '/' + T[tipo.tabla] + '/' + rec.id },
     contacto: a.staff ? { whatsapp: waNumero(cli.whatsapp), email: cli.email || '' } : null,
@@ -301,11 +301,18 @@ function armar(tipo, rec) {
 
 function firmar(tipo, p) {
   var a = abrir(tipo, p), rec = a.rec, f = tipo.f, x = rec.fields;
-  if (!p.firma || String(p.firma).indexOf('data:image/png;base64,') !== 0) throw new Error('Falta la firma.');
   var mom = p.momento || momento(tipo, x);
+  var tecSaved = null;
+  if (mom === 'tecnico') {
+    if (!a.staff) throw new Error('La firma del técnico se hace desde el panel del equipo.');
+    if (!p.tec) throw new Error('Elegí quién firma como técnico.');
+    var te = at.get(T.equipo, String(p.tec)).fields;
+    if (te[F.eq.firma] && te[F.eq.firma].length && !p.firma) tecSaved = te[F.eq.firma][te[F.eq.firma].length - 1].url;
+  }
+  if (!tecSaved && (!p.firma || String(p.firma).indexOf('data:image/png;base64,') !== 0)) throw new Error('Falta la firma.');
   if (mom !== 'tecnico' && !puedeFirmar(tipo, x)) throw new Error('Este documento ya está firmado o el link venció. Pedile uno nuevo a Lothus.');
   if (mom === 'tecnico' && !a.staff) throw new Error('La firma del técnico se hace desde el panel del equipo.');
-  var b64 = String(p.firma).split(',')[1];
+  var b64 = tecSaved ? Utilities.base64Encode(UrlFetchApp.fetch(tecSaved).getBlob().getBytes()) : String(p.firma).split(',')[1];
   var canal = a.staff ? 'Mostrador' : 'A distancia';
   if (p.canal && a.staff) canal = p.canal;
   var ahora = new Date().toISOString(), upd = {}, campo;
@@ -320,7 +327,7 @@ function firmar(tipo, p) {
   } else if (tipo.tabla === 'ceramico' && mom === 'cliente') {
     campo = f.f_cli; upd[f.f_fecha] = ahora; upd[f.f_canal] = canal; upd[f.estado] = 'Firmada';
   } else if (tipo.tabla === 'ceramico' && mom === 'tecnico') {
-    campo = f.f_tec;
+    campo = f.f_tec; upd[f.tecnico] = [String(p.tec)];
   } else throw new Error('No hay nada para firmar en este documento.');
 
   // Código de verificación: huella del contenido firmado
@@ -330,6 +337,8 @@ function firmar(tipo, p) {
 
   at.update(T[tipo.tabla], rec.id, upd);
   at.upload(rec.id, campo, b64, 'image/png', 'firma-' + mom + '-' + (x[f.numero] || rec.id) + '.png');
+  // Primera vez del técnico: la firma queda guardada en Equipo para las próximas
+  if (mom === 'tecnico' && !tecSaved) at.upload(String(p.tec), F.eq.firma, b64, 'image/png', 'firma-tecnico.png');
   return { ok: true, momento: mom, codigo: upd[f.codigo] };
 }
 

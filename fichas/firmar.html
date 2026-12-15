@@ -44,9 +44,16 @@
 
       <label class="check"><input type="checkbox" id="i-acepto"><span id="t-acepto"></span></label>
 
+      <div id="g-tec" hidden>
+        <label class="campo"><span>¿Quién firma como técnico?</span>
+          <select id="i-tec" style="width:100%;padding:14px;border-radius:10px;background:#000;color:#fff;border:1px solid #444;font:500 16px Poppins,Arial,sans-serif"></select></label>
+        <p id="tec-aviso" style="font-size:14px;color:#cfd0d3;margin:6px 0 10px"></p>
+      </div>
+      <div id="g-pad">
       <div class="campo"><span>Firmá con el dedo</span></div>
       <div class="pad-wrap"><canvas id="pad"></canvas><div class="linea"></div><div class="x">✕</div></div>
       <div class="pad-acc"><span id="pad-ayuda">Firmá dentro del recuadro</span><button type="button" id="b-borrar">Borrar</button></div>
+      </div>
 
       <div class="botones"><button class="btn prim" id="b-firmar" type="submit" disabled>Firmar</button></div>
       <p class="legal">Al firmar se guarda tu firma con la fecha y la hora, junto con un código de verificación. Te queda una copia en PDF.</p>
@@ -86,8 +93,19 @@
     tecnico: { tit: 'Firma del técnico', acepto: 'Confirmo que el tratamiento se aplicó según lo registrado en esta ficha.' }
   };
 
+  function tecSel() { var id = $('i-tec').value; return ((R && R.equipo) || []).filter(function (e) { return e.id === id; })[0]; }
+  function usaGuardada() { return momento === 'tecnico' && !!(tecSel() && tecSel().firma); }
+  function actualizarTec() {
+    var e = tecSel(), g = usaGuardada();
+    $('g-pad').hidden = g;
+    $('tec-aviso').textContent = !e ? '' : (g ? 'Se va a usar la firma que ya tenés guardada.' : 'Es tu primera vez: firmá una sola vez y queda guardada para las próximas fichas.');
+    validar();
+  }
+  $('i-tec').onchange = actualizarTec;
+
   function validar() {
-    var ok = $('i-acepto').checked && !pad.vacio();
+    var ok = $('i-acepto').checked && (usaGuardada() || !pad.vacio());
+    if (momento === 'tecnico') ok = ok && !!$('i-tec').value;
     if (momento === 'retiro') ok = ok && $('i-nombre').value.trim().length > 2;
     $('b-firmar').disabled = !ok;
   }
@@ -121,6 +139,11 @@
         $('g-retiro').hidden = momento !== 'retiro';
         $('g-imagen').hidden = momento !== 'ingreso';
         $('g-dni').hidden = momento === 'tecnico';
+        $('g-tec').hidden = momento !== 'tecnico';
+        if (momento === 'tecnico') {
+          $('i-tec').innerHTML = '<option value="">Elegí tu nombre…</option>' + (r.equipo || []).map(function (e) { return '<option value="' + e.id + '">' + e.nombre + '</option>'; }).join('');
+          actualizarTec();
+        }
         if (momento === 'retiro') $('i-nombre').value = r.data.cliente.nombre || '';
         $('i-dni').value = (r.data.cliente.dni || '').replace(/\D/g, '');
         if (r.tipo === 'ot') $('i-imagen').checked = r.data.imagen_autoriza !== 'No';
@@ -134,7 +157,7 @@
     e.preventDefault();
     var btn = $('b-firmar'); btn.disabled = true; btn.textContent = 'Guardando tu firma…'; A.aviso('');
     var retira = (document.querySelector('input[name=retira]:checked') || {}).value;
-    A.api(A.con({ a: 'firmar', momento: momento, firma: pad.png(), dni: $('i-dni').value.replace(/\D/g, ''),
+    A.api(A.con({ a: 'firmar', momento: momento, tec: momento === 'tecnico' ? $('i-tec').value : undefined, firma: usaGuardada() ? undefined : pad.png(), dni: $('i-dni').value.replace(/\D/g, ''),
       nombre: $('i-nombre').value.trim(), retira: retira, imagen: $('i-imagen').checked ? 'Sí' : 'No' }))
       .then(function (r) {
         $('codigo').textContent = r.codigo;
