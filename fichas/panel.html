@@ -158,6 +158,7 @@
     var F = R.form, b = F.bloqueo, body = $('form-body'); body.innerHTML = '';
     EST = JSON.parse(JSON.stringify(F.valores));
     $('form-cerrado').hidden = !b.msg; $('form-cerrado').textContent = b.msg || '';
+    document.querySelector('#form-box .adv').hidden = !!b.total;
     $('b-guardar').hidden = !!b.total;
     F.secciones.forEach(function (s) {
       var det = document.createElement(s.plegable ? 'details' : 'div'); det.className = 'sec';
