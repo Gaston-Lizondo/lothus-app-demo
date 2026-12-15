@@ -37,7 +37,7 @@
       </div>
       <button class="btn" id="b-tecnico" hidden>🛠 Firma del técnico</button>
       <button class="btn" id="b-ceramico" hidden>➕ Ficha técnica del cerámico</button>
-      <a class="btn" id="b-airtable" target="_blank" rel="noopener">✏️ Completar datos en Airtable</a>
+      <a class="btn" id="b-airtable" target="_blank" rel="noopener">✏️ Completar datos en el sistema de gestión</a>
       <button class="btn" id="b-recargar">↻ Actualizar</button>
     </div>
     <div class="aviso" id="aviso" hidden></div>
@@ -113,7 +113,7 @@
 
   $('b-pdf').onclick = function () {
     var fin = ocupado(this, 'Generando PDF…');
-    generarYSubir().then(function (p) { A.descargar(p.blob, A.nombreArchivo(R)); A.aviso('PDF descargado y guardado en Airtable.', 'ok'); })
+    generarYSubir().then(function (p) { A.descargar(p.blob, A.nombreArchivo(R)); A.aviso('PDF descargado y guardado en el sistema de gestión.', 'ok'); })
       .catch(function (e) { A.aviso(e.message, 'error'); }).then(fin);
   };
 
