@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel de fichas · Lothus</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div><img src="logo.png" alt="Lothus Car Wash"><div class="lema">PANEL DEL EQUIPO</div></div>
+  <span class="chip" id="estado"></span>
+</header>
+<main>
+  <div class="cargando" id="cargando"><div class="spinner"></div>Cargando la ficha…</div>
+  <div id="app" hidden>
+    <h1 id="titulo"></h1>
+    <div class="sub" id="subt"></div>
+
+    <div class="tarjeta">
+      <div class="datos">
+        <div><div class="l">Cliente</div><div class="v" id="d-cliente"></div></div>
+        <div><div class="l">Vehículo</div><div class="v" id="d-vehiculo"></div></div>
+        <div><div class="l">WhatsApp</div><div class="v" id="d-wa"></div></div>
+        <div><div class="l">Mail</div><div class="v" id="d-mail"></div></div>
+      </div>
+    </div>
+
+    <div class="botones">
+      <button class="btn prim" id="b-firmar" hidden>✍️ Firmar acá <small id="b-firmar-m"></small></button>
+      <button class="btn" id="b-wa">💬 Enviar por WhatsApp</button>
+      <button class="btn" id="b-mail">✉️ Enviar por mail</button>
+      <div class="dos">
+        <button class="btn" id="b-print">🖨 Imprimir</button>
+        <button class="btn" id="b-pdf">📄 Descargar PDF</button>
+      </div>
+      <button class="btn" id="b-tecnico" hidden>🛠 Firma del técnico</button>
+      <button class="btn" id="b-ceramico" hidden>➕ Ficha técnica del cerámico</button>
+      <a class="btn" id="b-airtable" target="_blank" rel="noopener">✏️ Completar datos en Airtable</a>
+      <button class="btn" id="b-recargar">↻ Actualizar</button>
+    </div>
+    <div class="aviso" id="aviso" hidden></div>
+
+    <h2>Vista previa</h2>
+    <div id="doc"></div>
+  </div>
+</main>
+<div class="pie">Lothus Car Wash · Panel interno · No compartas este link</div>
+
+<script src="config.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var A = LothusApp, q = A.q, R = null, frame = null;
+  var MOM = { ingreso: 'ingreso del cliente', retiro: 'retiro del vehículo', cliente: 'conformidad del cliente' };
+
+  function $(id) { return document.getElementById(id); }
+  function ocupado(btn, txt) { var o = btn.innerHTML; btn.disabled = true; btn.innerHTML = txt; return function () { btn.disabled = false; btn.innerHTML = o; }; }
+
+  function iniciar() {
+    // Crear la ficha desde un turno u orden y abrirla
+    if (q.get('accion') === 'crear') {
+      A.api({ a: 'crear', tipo: q.get('tipo'), k: q.get('k'), turno: q.get('turno') || undefined, ot: q.get('ot') || undefined })
+        .then(function (r) { location.replace('panel.html?tipo=' + q.get('tipo') + '&id=' + r.id + '&k=' + q.get('k')); })
+        .catch(error);
+      return;
+    }
+    cargar();
+  }
+
+  function cargar() {
+    return A.api(A.con({ a: 'datos' })).then(function (r) {
+      R = r;
+      $('cargando').hidden = true; $('app').hidden = false;
+      $('titulo').innerHTML = r.nombreDoc.replace(/^(\S+\s?\S*)(.*)$/, '$1<span class="ac">$2</span>') ;
+      $('titulo').textContent = r.nombreDoc;
+      $('subt').textContent = (r.data.numero || '') + (r.data.fecha ? ' · ' + r.data.fecha : '');
+      $('estado').textContent = r.estado || 'Borrador';
+      $('estado').className = 'chip ' + (/Firmada|Retirada|Convertido/.test(r.estado) ? 'ok' : 'pend');
+      $('d-cliente').textContent = r.data.cliente.nombre || '—';
+      $('d-vehiculo').textContent = [r.data.vehiculo.descripcion, r.data.vehiculo.patente].filter(Boolean).join(' · ') || '—';
+      $('d-wa').textContent = r.data.cliente.whatsapp || '—';
+      $('d-mail').textContent = r.data.cliente.email || '—';
+      $('b-firmar').hidden = !r.puedeFirmar;
+      $('b-firmar-m').textContent = r.momento ? '(' + MOM[r.momento] + ')' : '';
+      $('b-tecnico').hidden = !(r.tipo === 'ceramico' && !r.data.firma_tecnico);
+      $('b-ceramico').hidden = !(r.tipo === 'ot' && r.data.ceramico);
+      $('b-ceramico').textContent = r.data.ficha_ceramico ? '🧪 Abrir ficha cerámico ' + r.data.ficha_ceramico : '➕ Crear ficha técnica del cerámico';
+      $('b-mail').disabled = !r.data.cliente.email;
+      $('b-wa').disabled = !r.contacto.whatsapp;
+      $('b-airtable').href = r.links.airtable;
+      return A.montar($('doc'), r.pagina, r.data).then(function (fr) { frame = fr; });
+    }).catch(error);
+  }
+
+  function error(e) { $('cargando').hidden = true; $('app').hidden = false; A.aviso(e.message || String(e), 'error'); }
+
+  function generarYSubir() {
+    var nombre = A.nombreArchivo(R);
+    return A.pdf(frame, nombre).then(function (p) {
+      return A.api(A.con({ a: 'guardarPdf', pdf: p.dataUri })).then(function () { return p; });
+    });
+  }
+
+  $('b-firmar').onclick = function () { location.href = 'firmar.html?tipo=' + R.tipo + '&id=' + R.id + '&k=' + q.get('k'); };
+  $('b-tecnico').onclick = function () { location.href = 'firmar.html?tipo=ceramico&id=' + R.id + '&k=' + q.get('k') + '&momento=tecnico'; };
+  $('b-ceramico').onclick = function () { location.href = 'panel.html?accion=crear&tipo=ceramico&ot=' + R.id + '&k=' + q.get('k'); };
+  $('b-print').onclick = function () { frame.contentWindow.focus(); frame.contentWindow.print(); };
+  $('b-recargar').onclick = function () { A.aviso(''); cargar(); };
+
+  $('b-pdf').onclick = function () {
+    var fin = ocupado(this, 'Generando PDF…');
+    generarYSubir().then(function (p) { A.descargar(p.blob, A.nombreArchivo(R)); A.aviso('PDF descargado y guardado en Airtable.', 'ok'); })
+      .catch(function (e) { A.aviso(e.message, 'error'); }).then(fin);
+  };
+
+  $('b-mail').onclick = function () {
+    var fin = ocupado(this, 'Enviando…');
+    generarYSubir().then(function () { return A.api(A.con({ a: 'mail' })); })
+      .then(function (r) { A.aviso('Mail enviado a ' + r.enviado + '.', 'ok'); })
+      .catch(function (e) { A.aviso(e.message, 'error'); }).then(fin);
+  };
+
+  $('b-wa').onclick = function () {
+    var d = R.data, nombre = (d.cliente.nombre || '').split(' ')[0];
+    var doc = { ot: 'orden de trabajo', ceramico: 'ficha técnica del tratamiento cerámico', diagnostico: 'diagnóstico' }[R.tipo];
+    var txt;
+    if (R.tipo === 'diagnostico') {
+      txt = '¡Hola' + (nombre ? ', ' + nombre : '') + '! Te dejamos el diagnóstico de tu ' + (d.vehiculo.descripcion || 'vehículo') +
+        ' con lo que te recomendamos y un 15% OFF en el tratamiento recomendado, válido hasta el ' + (d.valido_hasta || '') + ': ' + R.links.ver;
+    } else if (R.puedeFirmar) {
+      txt = '¡Hola' + (nombre ? ', ' + nombre : '') + '! Te enviamos tu ' + doc + ' ' + d.numero + ' de Lothus. Revisala y firmala desde este link: ' + R.links.firmar;
+    } else {
+      txt = '¡Hola' + (nombre ? ', ' + nombre : '') + '! Te enviamos tu ' + doc + ' ' + d.numero + ' de Lothus. La podés ver y descargar acá: ' + R.links.ver;
+    }
+    window.open('https://wa.me/' + R.contacto.whatsapp + '?text=' + encodeURIComponent(txt), '_blank');
+  };
+
+  iniciar();
+})();
+</script>
+</body>
+</html>

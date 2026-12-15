@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Ficha técnica · Tratamiento cerámico · Lothus Car Wash</title>
+<link rel="stylesheet" href="lothus.css">
+<style>
+  .diag{display:grid;grid-template-columns:1fr 62mm;gap:4mm;align-items:start}
+  .diagrama{border:.2mm solid var(--linea);border-radius:1.5mm;padding:1.4mm 1.8mm 1mm}
+  .diagrama img{width:100%;display:block}
+  .ley{font-size:5.8pt;color:var(--gris);display:flex;justify-content:center;gap:3mm;margin-top:.6mm}
+  .ley b{color:var(--negro);font-weight:700}
+  .micras{display:flex;gap:2.4mm}
+  .micras .f .v{text-align:center}
+  .fases{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+  .fase{margin:0;border:.2mm solid var(--linea);border-radius:2mm;overflow:hidden;background:#fff}
+  .fase img{width:100%;height:27mm;object-fit:cover;display:block;border-bottom:.2mm solid var(--linea)}
+  .fase figcaption{padding:1.8mm 2.4mm 2mm;text-align:center}
+  .fase h3{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;font-size:9pt;text-transform:uppercase;line-height:1;margin-bottom:.8mm}
+  .fase p{font-size:6.4pt;line-height:1.28;color:#2a2c31}
+  .cuidados{display:grid;grid-template-columns:1fr 1fr;gap:1mm 5mm;font-size:7pt;line-height:1.3}
+  .cuidados li{list-style:none;padding-left:3.4mm;position:relative}
+  .cuidados li::before{content:"";position:absolute;left:0;top:1.3mm;width:1.6mm;height:1.6mm;border-radius:99px;background:var(--naranja)}
+  .grupo{display:flex;flex-wrap:wrap;gap:1mm 3.2mm}
+  .cuerpo{gap:2.6mm;padding-top:3mm}
+  .fila{margin-bottom:1.6mm}
+  .v,.opciones{min-height:4.8mm}
+  .sec>h2{margin-bottom:1.6mm}
+  .firma .trazo{height:13mm}
+  .firma .trazo img{max-height:14.5mm}
+  .ley{white-space:nowrap;font-size:5.4pt;gap:2.2mm}
+  .cuidados{font-size:7.4pt;gap:1.6mm 6mm}
+  .dur{display:inline-block;min-width:10mm;border-bottom:.2mm solid var(--negro);text-align:center;font-weight:600;margin-right:1mm}
+</style>
+</head>
+<body>
+<div class="hoja">
+  <header class="banda">
+    <div><img src="logo.png" alt="Lothus Car Wash"><div class="lema">LLEVAMOS EL LUJO A OTRO NIVEL</div></div>
+    <div class="titulo">
+      <h1>Ficha técnica<br><span class="ac">Tratamiento cerámico</span></h1>
+      <div class="sub">Instaladores oficiales de Ceramic Pro</div>
+    </div>
+  </header>
+  <div class="meta">
+    <div><span class="l">Ficha N°</span><span class="num" data-f="numero">C-</span></div>
+    <div><span class="l">Fecha</span><span class="v" data-f="fecha"></span></div>
+    <div><span class="l">Orden de trabajo N°</span><span class="v" data-f="orden"></span></div>
+    <div><span class="l">Sucursal</span><span class="v" data-f="sucursal"></span></div>
+    <div style="flex:1.4"><span class="l">Técnico especialista</span><span class="v" data-f="tecnico"></span></div>
+  </div>
+
+  <main class="cuerpo">
+    <section class="sec">
+      <h2>Cliente y vehículo</h2>
+      <div class="fila">
+        <div class="f" style="flex:1.8"><span class="l">Cliente</span><span class="v grande" data-f="cliente.nombre"></span></div>
+        <div class="f" style="flex:1.8"><span class="l">Vehículo</span><span class="v" data-f="vehiculo.descripcion"></span></div>
+        <div class="f"><span class="l">Patente</span><span class="v grande" data-f="vehiculo.patente"></span></div>
+        <div class="f"><span class="l">Color</span><span class="v" data-f="vehiculo.color"></span></div>
+        <div class="f" style="flex:.8"><span class="l">Kilometraje</span><span class="v" data-f="km"></span></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Diagnóstico inicial de la superficie</h2>
+      <div class="diag">
+        <div>
+          <div class="fila"><div class="f"><span class="l">Estado del barniz</span>
+            <div class="opciones grupo">
+              <i class="cb" data-c="estado" data-v="Excelente">Excelente</i>
+              <i class="cb" data-c="estado" data-v="Micro-rayas leves (swirls)">Micro-rayas leves (swirls)</i>
+              <i class="cb" data-c="estado" data-v="Rayas profundas">Rayas profundas</i>
+              <i class="cb" data-c="estado" data-v="Marcas de agua / calcáreo">Marcas de agua / calcáreo</i>
+              <i class="cb" data-c="estado" data-v="Oxidación / pérdida de brillo">Oxidación / pérdida de brillo</i>
+              <i class="cb" data-c="estado" data-v="Repintado">Repintado</i>
+            </div></div></div>
+          <div class="fila"><div class="f"><span class="l">Contaminación</span>
+            <div class="opciones grupo">
+              <i class="cb" data-c="contaminacion" data-v="Férrica">Férrica</i>
+              <i class="cb" data-c="contaminacion" data-v="Savia / resina">Savia / resina</i>
+              <i class="cb" data-c="contaminacion" data-v="Alquitrán">Alquitrán</i>
+              <i class="cb" data-c="contaminacion" data-v="Pulverizado de pintura">Pulverizado de pintura</i>
+            </div></div></div>
+          <span class="l">Espesor del barniz (micrones)</span>
+          <div class="micras fila" style="margin-top:.3mm">
+            <div class="f"><span class="l">Capot</span><span class="v" data-f="micras.capot"></span></div>
+            <div class="f"><span class="l">Techo</span><span class="v" data-f="micras.techo"></span></div>
+            <div class="f"><span class="l">Baúl</span><span class="v" data-f="micras.baul"></span></div>
+            <div class="f"><span class="l">Puertas</span><span class="v" data-f="micras.puertas"></span></div>
+            <div class="f"><span class="l">Guardabarros</span><span class="v" data-f="micras.guardabarros"></span></div>
+          </div>
+          <div class="fila"><div class="f"><span class="l">Zonas a tratar y daños preexistentes</span><span class="v multi alta" data-f="zonas"></span></div></div>
+        </div>
+        <div class="diagrama">
+          <img src="auto.png" alt="Diagrama del vehículo">
+          <div class="ley"><span><b>X</b> rayón profundo</span><span><b>/</b> lija o repintado</span><span><b>*</b> contaminación</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Fases del tratamiento</h2>
+      <div class="fases">
+        <figure class="fase"><img src="fase1.jpg" alt=""><figcaption><h3>1 · Corrección del barniz</h3><p>Descontaminado y corrección en 3 etapas: corte, refinado y lustrado de acabado.</p></figcaption></figure>
+        <figure class="fase"><img src="fase2.jpg" alt=""><figcaption><h3>2 · Sellador cerámico</h3><p>Capa protectora de SiO<sub>2</sub> que sella los poros de la pintura y la protege de los rayos UV.</p></figcaption></figure>
+        <figure class="fase"><img src="fase3.jpg" alt="" style="object-position:center 65%"><figcaption><h3>3 · Brillo e hidrofobia</h3><p>El agua resbala y se lleva la tierra. Brillo profundo y una pintura más fácil de mantener.</p></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Especificaciones del servicio y productos</h2>
+      <div class="fila">
+        <div class="f" style="flex:1.2"><span class="l">Producto</span>
+          <div class="opciones"><i class="cb" data-c="producto" data-v="Ceramic Pro">Ceramic Pro</i><i class="cb" data-c="producto" data-v="Soft99">Soft99</i></div></div>
+        <div class="f" style="flex:1.6"><span class="l">Línea o producto aplicado</span><span class="v" data-f="linea"></span></div>
+        <div class="f" style="flex:1.1"><span class="l">Duración estimada</span>
+          <div class="opciones"><span class="dur" data-f="duracion"></span><i class="cb" data-c="duracion_unidad" data-v="meses">meses</i><i class="cb" data-c="duracion_unidad" data-v="años">años</i></div></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Capas aplicadas</span>
+          <div class="opciones"><i class="cb" data-c="capas" data-v="1 capa">1 capa</i><i class="cb" data-c="capas" data-v="2 capas">2 capas</i><i class="cb" data-c="capas" data-v="Capa base + top coat">Capa base + top coat</i></div></div>
+        <div class="f" style="flex:.7"><span class="l">Curado con lámpara IR</span>
+          <div class="opciones"><i class="cb" data-c="curado_ir" data-v="Sí">Sí</i><i class="cb" data-c="curado_ir" data-v="No">No</i></div></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Superficies tratadas</span>
+          <div class="opciones grupo">
+            <i class="cb" data-c="superficies" data-v="Carrocería (pintura)">Carrocería (pintura)</i>
+            <i class="cb" data-c="superficies" data-v="Cristales">Cristales (sellado de vidrios)</i>
+            <i class="cb" data-c="superficies" data-v="Ópticas y faros">Ópticas y faros</i>
+            <i class="cb" data-c="superficies" data-v="Llantas y mordazas">Llantas y mordazas</i>
+            <i class="cb" data-c="superficies" data-v="Plásticos exteriores">Plásticos exteriores</i>
+            <i class="cb" data-c="superficies" data-v="Cromados y molduras">Cromados y molduras</i>
+          </div></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Curado antes de exponer al agua (horas)</span><span class="v" data-f="curado_horas"></span></div>
+        <div class="f"><span class="l">Próximo mantenimiento recomendado</span><span class="v" data-f="proximo_mantenimiento"></span></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Cuidados después del tratamiento</h2>
+      <ul class="cuidados">
+        <li>No laves el vehículo durante los <b>primeros 7 días</b>: es el tiempo de curado total.</li>
+        <li>Lavalo solo con shampoo pH neutro, guante de microfibra y el método de dos baldes.</li>
+        <li>Evitá los lavaderos automáticos de rodillos y los productos agresivos o alcalinos.</li>
+        <li>Secalo con microfibra de alta absorción, sin frotar en seco.</li>
+        <li>Hacé tus <b>Lavados de Mantenimiento</b> en Lothus para conservar el brillo y la protección.</li>
+        <li>Lo que necesitás para mantener tu cerámico lo encontrás en el local.</li>
+      </ul>
+    </section>
+
+    <section class="sec">
+      <h2>Entrega y conformidad <small>Recibo el vehículo con el tratamiento aplicado y las recomendaciones de cuidado.</small></h2>
+      <div class="fila" style="margin-bottom:.4mm">
+        <div class="f"><span class="l">Observaciones de la entrega</span><span class="v multi" data-f="observaciones_entrega"></span></div>
+      </div>
+      <div class="firmas">
+        <div class="firma"><div class="trazo"><img data-img="firma_tecnico" hidden alt=""></div><div class="quien">Técnico especialista: <span data-f="tecnico" style="font-weight:500"></span></div></div>
+        <div class="firma" style="flex:1.2"><div class="trazo"><img data-img="firma_cliente" hidden alt=""></div><div class="quien">Conformidad del cliente</div><div class="sello" data-f="firma_cliente_sello"></div></div>
+        <div class="firma" style="flex:.9"><div class="trazo" style="justify-content:flex-start"><span data-f="cliente.nombre" style="font-weight:500"></span></div><div class="quien">Aclaración</div></div>
+        <div class="firma" style="flex:.6"><div class="trazo" style="justify-content:flex-start"><span data-f="cliente.dni" style="font-weight:500"></span></div><div class="quien">DNI</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div><b>Lothus Car Wash</b> · Calle 29 N° 580, entre 43 y 44, La Plata · WhatsApp 0221 303-1111 · lothus.carwash@gmail.com · lothuscarwash.com.ar</div>
+    <div class="cod"><span data-f="copia">Original Lothus · Copia cliente</span><br><span data-f="codigo"></span></div>
+  </footer>
+</div>
+<script src="lothus.js"></script>
+</body>
+</html>

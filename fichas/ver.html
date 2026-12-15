@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tu documento · Lothus Car Wash</title>
+<link rel="stylesheet" href="app.css">
+<style>main{max-width:860px}</style>
+</head>
+<body>
+<header class="top">
+  <div><img src="logo.png" alt="Lothus Car Wash"><div class="lema">LLEVAMOS EL LUJO A OTRO NIVEL</div></div>
+</header>
+<main>
+  <div class="cargando" id="cargando"><div class="spinner"></div>Cargando tu documento…</div>
+  <div id="app" hidden>
+    <h1 id="titulo"></h1>
+    <div class="sub" id="subt"></div>
+    <div class="botones">
+      <button class="btn prim" id="b-firmar" hidden>✍️ Firmar</button>
+      <div class="dos">
+        <button class="btn" id="b-pdf">📄 Descargar PDF</button>
+        <button class="btn" id="b-print">🖨 Imprimir</button>
+      </div>
+      <a class="btn" id="b-wa" target="_blank" rel="noopener" hidden>💬 Reservar por WhatsApp</a>
+    </div>
+    <div class="aviso" id="aviso" hidden></div>
+    <div id="doc" style="margin-top:16px"></div>
+  </div>
+</main>
+<div class="pie">Lothus Car Wash · Calle 29 N° 580, entre 43 y 44, La Plata · WhatsApp 0221 303-1111</div>
+<script src="config.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var A = LothusApp, q = A.q, R, frame;
+  function $(id) { return document.getElementById(id); }
+  A.api(A.con({ a: 'datos' })).then(function (r) {
+    R = r; $('cargando').hidden = true; $('app').hidden = false;
+    $('titulo').textContent = r.nombreDoc;
+    $('subt').textContent = (r.data.numero || '') + ' · ' + [r.data.vehiculo.descripcion, r.data.vehiculo.patente].filter(Boolean).join(' · ');
+    $('b-firmar').hidden = !r.puedeFirmar;
+    $('b-firmar').onclick = function () { location.href = 'firmar.html?' + q.toString(); };
+    if (r.tipo === 'diagnostico') {
+      $('b-wa').hidden = false;
+      $('b-wa').href = 'https://wa.me/5492213031111?text=' + encodeURIComponent('¡Hola! Tengo el diagnóstico ' + r.data.numero + ' y quiero reservar un turno.');
+    }
+    return A.montar($('doc'), r.pagina, r.data).then(function (fr) { frame = fr; });
+  }).catch(function (e) { $('cargando').hidden = true; $('app').hidden = false; A.aviso(e.message, 'error'); });
+
+  $('b-print').onclick = function () { frame.contentWindow.focus(); frame.contentWindow.print(); };
+  $('b-pdf').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Generando…';
+    A.pdf(frame, A.nombreArchivo(R)).then(function (p) { A.descargar(p.blob, A.nombreArchivo(R)); })
+      .catch(function (e) { A.aviso(e.message, 'error'); })
+      .then(function () { b.disabled = false; b.textContent = '📄 Descargar PDF'; });
+  };
+})();
+</script>
+</body>
+</html>

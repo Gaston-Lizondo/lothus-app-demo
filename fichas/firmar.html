@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Firmá tu documento · Lothus Car Wash</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div><img src="logo.png" alt="Lothus Car Wash"><div class="lema">LLEVAMOS EL LUJO A OTRO NIVEL</div></div>
+</header>
+<main>
+  <div class="cargando" id="cargando"><div class="spinner"></div>Cargando tu documento…</div>
+
+  <div id="app" hidden>
+    <h1 id="titulo"></h1>
+    <div class="sub" id="subt"></div>
+
+    <h2>Tu documento</h2>
+    <div class="sub" style="margin:-4px 0 10px">Tocá «Ver completo» para leerlo en grande.</div>
+    <div id="doc"></div>
+    <div class="botones"><a class="btn" id="b-ver" target="_blank" rel="noopener">🔍 Ver completo</a></div>
+
+    <form id="form" class="tarjeta" autocomplete="off">
+      <h2 style="margin-top:0" id="f-titulo">Firma</h2>
+
+      <div id="g-retiro" hidden>
+        <div class="campo"><span>¿Quién retira el vehículo?</span>
+          <div class="seg">
+            <label><input type="radio" name="retira" value="Titular" checked><span>Titular</span></label>
+            <label><input type="radio" name="retira" value="Tercero"><span>Otra persona</span></label>
+          </div>
+        </div>
+        <label class="campo"><span>Nombre y apellido de quien retira</span><input id="i-nombre" autocomplete="name"></label>
+      </div>
+
+      <label class="campo" id="g-dni"><span>DNI</span><input id="i-dni" inputmode="numeric" placeholder="Sin puntos"></label>
+
+      <div id="g-imagen" hidden>
+        <label class="check"><input type="checkbox" id="i-imagen" checked><span>Autorizo a Lothus a usar fotos y videos de mi vehículo en sus redes y su web.</span></label>
+      </div>
+
+      <label class="check"><input type="checkbox" id="i-acepto"><span id="t-acepto"></span></label>
+
+      <div class="campo"><span>Firmá con el dedo</span></div>
+      <div class="pad-wrap"><canvas id="pad"></canvas><div class="linea"></div><div class="x">✕</div></div>
+      <div class="pad-acc"><span id="pad-ayuda">Firmá dentro del recuadro</span><button type="button" id="b-borrar">Borrar</button></div>
+
+      <div class="botones"><button class="btn prim" id="b-firmar" type="submit" disabled>Firmar</button></div>
+      <p class="legal">Al firmar se guarda tu firma con la fecha y la hora, junto con un código de verificación. Te queda una copia en PDF.</p>
+    </form>
+
+    <div id="listo" class="tarjeta" hidden>
+      <h2 style="margin-top:0">¡Listo, gracias!</h2>
+      <p>Tu firma quedó registrada. Código de verificación: <b id="codigo"></b></p>
+      <div class="botones">
+        <button class="btn prim" id="b-descargar">📄 Descargar mi copia en PDF</button>
+        <a class="btn" id="b-panel" hidden>← Volver al panel</a>
+      </div>
+    </div>
+
+    <div class="aviso" id="aviso" hidden></div>
+  </div>
+</main>
+<div class="pie">Lothus Car Wash · Calle 29 N° 580, entre 43 y 44, La Plata · WhatsApp 0221 303-1111</div>
+
+<script src="config.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var A = LothusApp, q = A.q, R = null, frame = null, pdfBlob = null;
+  function $(id) { return document.getElementById(id); }
+  var pad = PadFirma($('pad'));
+  var momento = q.get('momento') || null;
+
+  var TXT = {
+    ingreso: { tit: 'Autorizá el servicio', acepto: 'Leí y acepto las condiciones de esta orden de trabajo y autorizo el servicio detallado.' },
+    retiro: { tit: 'Conformidad de retiro', acepto: 'Recibo el vehículo conforme al servicio realizado y al estado registrado al ingreso.' },
+    cliente: { tit: 'Conformidad de entrega', acepto: 'Recibo el vehículo con el tratamiento aplicado y las recomendaciones de cuidado.' },
+    tecnico: { tit: 'Firma del técnico', acepto: 'Confirmo que el tratamiento se aplicó según lo registrado en esta ficha.' }
+  };
+
+  function validar() {
+    var ok = $('i-acepto').checked && !pad.vacio();
+    if (momento !== 'tecnico') ok = ok && $('i-dni').value.replace(/\D/g, '').length >= 7;
+    if (momento === 'retiro') ok = ok && $('i-nombre').value.trim().length > 2;
+    $('b-firmar').disabled = !ok;
+  }
+  ['input', 'change'].forEach(function (ev) { $('form').addEventListener(ev, validar); });
+  $('pad').addEventListener('cambio', validar);
+  $('b-borrar').onclick = function () { pad.limpiar(); };
+
+  document.querySelectorAll('input[name=retira]').forEach(function (r) {
+    r.onchange = function () {
+      var tit = this.value === 'Titular';
+      $('i-nombre').value = tit ? (R.data.cliente.nombre || '') : '';
+      $('i-dni').value = tit ? (R.data.cliente.dni || '').replace(/\D/g, '') : '';
+      validar();
+    };
+  });
+
+  function cargar() {
+    return A.api(A.con({ a: 'datos' })).then(function (r) {
+      R = r; momento = momento || r.momento;
+      $('cargando').hidden = true; $('app').hidden = false;
+      $('titulo').textContent = r.nombreDoc;
+      $('subt').textContent = (r.data.numero || '') + ' · ' + [r.data.vehiculo.descripcion, r.data.vehiculo.patente].filter(Boolean).join(' · ');
+      $('b-ver').href = r.pagina + '#ver';
+      $('b-ver').onclick = function (e) { e.preventDefault(); location.href = 'ver.html?' + q.toString(); };
+      if (!momento || (momento !== 'tecnico' && !r.puedeFirmar)) {
+        $('form').hidden = true;
+        A.aviso(r.estado === 'Firmada' || r.estado === 'Retirada' ? 'Este documento ya está firmado. Podés verlo y descargarlo desde «Ver completo».' : 'Este link venció. Pedile uno nuevo a Lothus por WhatsApp al 0221 303-1111.', '');
+      } else {
+        var t = TXT[momento];
+        $('f-titulo').textContent = t.tit; $('t-acepto').textContent = t.acepto;
+        $('g-retiro').hidden = momento !== 'retiro';
+        $('g-imagen').hidden = momento !== 'ingreso';
+        $('g-dni').hidden = momento === 'tecnico';
+        if (momento === 'retiro') $('i-nombre').value = r.data.cliente.nombre || '';
+        $('i-dni').value = (r.data.cliente.dni || '').replace(/\D/g, '');
+        if (r.tipo === 'ot') $('i-imagen').checked = r.data.imagen_autoriza !== 'No';
+      }
+      if (r.staff) { $('b-panel').hidden = false; $('b-panel').href = 'panel.html?tipo=' + r.tipo + '&id=' + r.id + '&k=' + q.get('k'); }
+      return A.montar($('doc'), r.pagina, r.data).then(function (fr) { frame = fr; });
+    }).catch(function (e) { $('cargando').hidden = true; $('app').hidden = false; $('form').hidden = true; A.aviso(e.message, 'error'); });
+  }
+
+  $('form').onsubmit = function (e) {
+    e.preventDefault();
+    var btn = $('b-firmar'); btn.disabled = true; btn.textContent = 'Guardando tu firma…'; A.aviso('');
+    var retira = (document.querySelector('input[name=retira]:checked') || {}).value;
+    A.api(A.con({ a: 'firmar', momento: momento, firma: pad.png(), dni: $('i-dni').value.replace(/\D/g, ''),
+      nombre: $('i-nombre').value.trim(), retira: retira, imagen: $('i-imagen').checked ? 'Sí' : 'No' }))
+      .then(function (r) {
+        $('codigo').textContent = r.codigo;
+        btn.textContent = 'Armando tu copia…';
+        return A.api(A.con({ a: 'datos' }));
+      })
+      .then(function (r) { R = r; return A.montar($('doc'), r.pagina, r.data); })
+      .then(function (fr) { frame = fr; return A.pdf(fr, A.nombreArchivo(R)); })
+      .then(function (p) { pdfBlob = p.blob; return A.api(A.con({ a: 'guardarPdf', pdf: p.dataUri })); })
+      .then(function () { $('form').hidden = true; $('listo').hidden = false; window.scrollTo(0, 0); })
+      .catch(function (e) { btn.disabled = false; btn.textContent = 'Firmar'; A.aviso(e.message, 'error'); });
+  };
+
+  $('b-descargar').onclick = function () { if (pdfBlob) A.descargar(pdfBlob, A.nombreArchivo(R)); };
+  cargar();
+})();
+</script>
+</body>
+</html>

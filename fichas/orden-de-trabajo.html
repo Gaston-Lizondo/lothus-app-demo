@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Orden de trabajo y conformidad · Lothus Car Wash</title>
+<link rel="stylesheet" href="lothus.css">
+<style>
+  .insp-wrap{display:grid;grid-template-columns:1fr 58mm;gap:3.5mm;align-items:start}.tablas{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;margin-bottom:1.6mm}
+  .diagrama{border:.2mm solid var(--linea);border-radius:1.5mm;padding:1.4mm 1.8mm .8mm}
+  .diagrama img{width:100%;display:block}
+  .diagrama .ley{font-size:5.6pt;color:var(--gris);text-align:center;margin-top:.6mm}
+  .motor .fila{margin-bottom:1.1mm}
+  .motor p{font-size:6.3pt;line-height:1.3;color:#2a2c31;margin-top:1mm}
+  .imagen{display:inline-flex;gap:3mm;margin-left:1mm;vertical-align:middle}.imagen .cb{font-size:6.3pt}
+  .retiro{display:grid;grid-template-columns:1fr 1.05fr;gap:5mm;align-items:end}
+</style>
+</head>
+<body>
+<div class="hoja">
+  <header class="banda">
+    <div><img src="logo.png" alt="Lothus Car Wash"><div class="lema">LLEVAMOS EL LUJO A OTRO NIVEL</div></div>
+    <div class="titulo">
+      <h1>Orden de trabajo<br><span class="ac">y conformidad</span></h1>
+      <div class="sub">Ingreso, inspección y retiro del vehículo</div>
+    </div>
+  </header>
+  <div class="meta">
+    <div><span class="l">Orden N°</span><span class="num" data-f="numero">OT-</span></div>
+    <div><span class="l">Fecha</span><span class="v" data-f="fecha"></span></div>
+    <div><span class="l">Hora de ingreso</span><span class="v" data-f="hora"></span></div>
+    <div><span class="l">Sucursal</span><span class="v" data-f="sucursal"></span></div>
+    <div style="flex:1.4"><span class="l">Recibió</span><span class="v" data-f="recibio"></span></div>
+  </div>
+
+  <main class="cuerpo">
+    <section class="sec">
+      <h2>Cliente y vehículo</h2>
+      <div class="fila">
+        <div class="f" style="flex:2.2"><span class="l">Nombre y apellido</span><span class="v grande" data-f="cliente.nombre"></span></div>
+        <div class="f"><span class="l">DNI / CUIT</span><span class="v" data-f="cliente.dni"></span></div>
+        <div class="f"><span class="l">WhatsApp</span><span class="v" data-f="cliente.whatsapp"></span></div>
+        <div class="f" style="flex:1.6"><span class="l">Email</span><span class="v" data-f="cliente.email"></span></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Marca</span><span class="v" data-f="vehiculo.marca"></span></div>
+        <div class="f" style="flex:1.4"><span class="l">Modelo</span><span class="v" data-f="vehiculo.modelo"></span></div>
+        <div class="f" style="flex:.55"><span class="l">Año</span><span class="v" data-f="vehiculo.anio"></span></div>
+        <div class="f" style="flex:.9"><span class="l">Patente</span><span class="v grande" data-f="vehiculo.patente"></span></div>
+        <div class="f" style="flex:.9"><span class="l">Color</span><span class="v" data-f="vehiculo.color"></span></div>
+        <div class="f" style="flex:.8"><span class="l">Kilometraje</span><span class="v" data-f="km"></span></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Tipo de vehículo</span>
+          <div class="opciones"><i class="cb" data-c="vehiculo.tipo" data-v="Auto">Auto</i><i class="cb" data-c="vehiculo.tipo" data-v="SUV">SUV</i><i class="cb" data-c="vehiculo.tipo" data-v="4x4">4x4</i><i class="cb" data-c="vehiculo.tipo" data-v="Utilitario">Utilitario</i></div></div>
+        <div class="f"><span class="l">Combustible</span>
+          <div class="opciones"><i class="cb" data-c="combustible" data-v="Reserva">Reserva</i><i class="cb" data-c="combustible" data-v="1/4">1/4</i><i class="cb" data-c="combustible" data-v="1/2">1/2</i><i class="cb" data-c="combustible" data-v="3/4">3/4</i><i class="cb" data-c="combustible" data-v="Lleno">Lleno</i></div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Servicio contratado</h2>
+      <div class="fila">
+        <div class="f" style="flex:3.2"><span class="l">Servicio</span><span class="v grande" data-f="servicio"></span></div>
+        <div class="f"><span class="l">Valor</span><span class="v grande precio" data-f="valor"></span></div>
+        <div class="f" style="flex:1.2"><span class="l">Entrega estimada</span><span class="v" data-f="entrega_estimada"></span></div>
+        <div class="f" style="flex:1.2" data-if="ceramico"><span class="l">Ficha cerámico N°</span><span class="v" data-f="ficha_ceramico"></span></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Pedidos u observaciones del cliente</span><span class="v multi" data-f="pedido"></span></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Inspección al ingreso <small>B: bueno · R: regular · M: malo</small></h2>
+      <div class="insp-wrap">
+       <div>
+        <div class="tablas">
+        <table class="insp">
+          <tr><th>Componente</th><th class="c">B</th><th class="c">R</th><th class="c">M</th></tr>
+          <tr><td>Carrocería y pintura</td><td class="c"><i class="cb" data-c="insp.carroceria" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.carroceria" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.carroceria" data-v="M"></i></td></tr>
+          <tr><td>Cristales y parabrisas</td><td class="c"><i class="cb" data-c="insp.cristales" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.cristales" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.cristales" data-v="M"></i></td></tr>
+          <tr><td>Ópticas y faros</td><td class="c"><i class="cb" data-c="insp.opticas" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.opticas" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.opticas" data-v="M"></i></td></tr>
+          <tr><td>Espejos</td><td class="c"><i class="cb" data-c="insp.espejos" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.espejos" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.espejos" data-v="M"></i></td></tr>
+          <tr><td>Llantas y neumáticos</td><td class="c"><i class="cb" data-c="insp.llantas" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.llantas" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.llantas" data-v="M"></i></td></tr>
+        </table>
+        <table class="insp">
+          <tr><th>Componente</th><th class="c">B</th><th class="c">R</th><th class="c">M</th></tr>
+          <tr><td>Interior y tapizados</td><td class="c"><i class="cb" data-c="insp.interior" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.interior" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.interior" data-v="M"></i></td></tr>
+          <tr><td>Alfombras y baúl</td><td class="c"><i class="cb" data-c="insp.alfombras" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.alfombras" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.alfombras" data-v="M"></i></td></tr>
+          <tr><td>Audio y pantalla</td><td class="c"><i class="cb" data-c="insp.audio" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.audio" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.audio" data-v="M"></i></td></tr>
+          <tr><td>Herramientas y auxilio</td><td class="c"><i class="cb" data-c="insp.herramientas" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.herramientas" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.herramientas" data-v="M"></i></td></tr>
+          <tr><td>Documentación</td><td class="c"><i class="cb" data-c="insp.documentacion" data-v="B"></i></td><td class="c"><i class="cb" data-c="insp.documentacion" data-v="R"></i></td><td class="c"><i class="cb" data-c="insp.documentacion" data-v="M"></i></td></tr>
+        </table>
+        </div>
+      <div class="fila">
+        <div class="f" style="flex:1.15"><span class="l">Nivel de suciedad</span>
+          <div class="opciones"><i class="cb" data-c="suciedad" data-v="Baja">Baja</i><i class="cb" data-c="suciedad" data-v="Media">Media</i><i class="cb" data-c="suciedad" data-v="Alta">Alta</i></div></div>
+        <div class="f" style="flex:2.6"><span class="l">Objetos de valor declarados</span><span class="v" data-f="objetos"></span></div>
+      </div>
+
+        <div class="fila">
+          <div class="f"><span class="l">Daños y observaciones de la inspección</span><span class="v multi" data-f="observaciones"></span></div>
+        </div>
+       </div>
+        <div class="diagrama">
+          <img src="auto.png" alt="Diagrama del vehículo">
+          <div class="ley">X rayón · D abolladura · G golpe · R rotura</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec motor" data-if="motor">
+      <h2>Detallado de motor <small>Completar solo si el servicio incluye motor</small></h2>
+      <div class="fila">
+        <div class="f"><span class="l">Arranque al ingreso</span>
+          <div class="opciones"><i class="cb" data-c="motor.arranque_ingreso" data-v="Normal">Normal</i><i class="cb" data-c="motor.arranque_ingreso" data-v="Con dificultad">Con dificultad</i><i class="cb" data-c="motor.arranque_ingreso" data-v="No arranca">No arranca</i></div></div>
+        <div class="f"><span class="l">Testigos encendidos en el tablero</span>
+          <div class="opciones"><i class="cb" data-c="motor.testigos" data-v="Ninguno">Ninguno</i><i class="cb" data-c="motor.testigos" data-v="Sí">Sí, cuáles:</i><span data-f="motor.testigos_cuales" style="font-weight:500"></span></div></div>
+        <div class="f"><span class="l">Arranque al egreso</span>
+          <div class="opciones"><i class="cb" data-c="motor.arranque_egreso" data-v="Normal">Normal</i><i class="cb" data-c="motor.arranque_egreso" data-v="Con dificultad">Con dificultad</i><i class="cb" data-c="motor.arranque_egreso" data-v="No arranca">No arranca</i></div></div>
+      </div>
+      <div class="fila">
+        <div class="f"><span class="l">Fallas, reparaciones recientes o advertencias declaradas por el cliente</span><span class="v multi" data-f="motor.fallas"></span></div>
+      </div>
+      <p><b>Autorizo el Detallado de Motor:</b> desengrasante en espuma, protección de componentes eléctricos, enjuague con vapor de agua destilada a baja presión y secado inmediato. Probamos el arranque antes y después y lo registramos acá. Lothus no responde por fallas mecánicas o eléctricas preexistentes, declaradas o debidas al desgaste o mal estado previo de componentes (cableado, conectores, sensores, juntas o mangueras).</p>
+    </section>
+
+
+    <section class="sec">
+      <h2>Condiciones del servicio</h2>
+      <div class="legal">
+        <p><b>1. Objetos personales.</b> Te pedimos retirar los objetos de valor antes de dejar el vehículo. Los que decidas dejar se declaran y quedan registrados en esta orden.</p>
+        <p><b>2. Estado al ingreso.</b> La inspección registra el estado en que recibimos el vehículo. Los daños, fallas y desgastes anotados son previos al servicio.</p>
+        <p><b>3. Maniobras.</b> Autorizás al personal de Lothus a conducir y maniobrar el vehículo dentro del local y sus inmediaciones, solo lo necesario para el servicio.</p>
+        <p><b>4. Documentación.</b> Declarás que el vehículo tiene la documentación y el seguro obligatorios vigentes.</p>
+        <p><b>5. Resultados.</b> El resultado depende del estado previo de la pintura y los materiales. Rayas profundas, manchas antiguas o materiales deteriorados pueden no corregirse por completo; si es el caso, te avisamos antes de empezar.</p>
+        <p><b>6. Retiro.</b> Entregamos el vehículo al titular o a quien presente esta orden, se identifique con DNI y firme la conformidad de retiro.</p>
+        <p><b>7. Estadía.</b> Pasadas 24 h desde que te avisamos que el vehículo está listo, puede aplicarse un cargo por estadía según la tarifa vigente.</p>
+        <p><b>8. Datos personales.</b> Usamos tus datos solo para gestionar el servicio, contactarte y enviarte esta documentación (Ley 25.326). Podés pedir acceso, corrección o baja a lothus.carwash@gmail.com.</p>
+        <p><b>9. Imágenes.</b> Autorizás a Lothus a usar fotos y videos de tu vehículo en sus redes y su web. <span class="imagen"><i class="cb" data-c="imagen_autoriza" data-v="Sí">Autorizo</i><i class="cb" data-c="imagen_autoriza" data-v="No">No autorizo</i></span></p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Autorización del servicio <small>Leí y acepto las condiciones de esta orden y autorizo el servicio detallado.</small></h2>
+      <div class="firmas">
+        <div class="firma" style="flex:1.25"><div class="trazo"><img data-img="firma_ingreso" hidden alt=""></div><div class="quien">Firma del cliente</div><div class="sello" data-f="firma_ingreso_sello"></div></div>
+        <div class="firma"><div class="trazo" style="align-items:flex-end;justify-content:flex-start"><span data-f="cliente.nombre" style="font-weight:500"></span></div><div class="quien">Aclaración</div></div>
+        <div class="firma" style="flex:.65"><div class="trazo" style="justify-content:flex-start"><span data-f="cliente.dni" style="font-weight:500"></span></div><div class="quien">DNI</div></div>
+        <div class="firma"><div class="trazo" style="justify-content:flex-start"><span data-f="recibio" style="font-weight:500"></span></div><div class="quien">Recibió por Lothus</div></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Conformidad de retiro <small>Recibo el vehículo conforme al servicio realizado y al estado registrado al ingreso.</small></h2>
+      <div class="fila">
+        <div class="f" style="flex:1.3"><span class="l">Retira</span>
+          <div class="opciones"><i class="cb" data-c="retiro.quien" data-v="Titular">Titular</i><i class="cb" data-c="retiro.quien" data-v="Tercero">Tercero autorizado</i></div></div>
+        <div class="f" style="flex:1.6"><span class="l">Nombre y apellido</span><span class="v" data-f="retiro.nombre"></span></div>
+        <div class="f"><span class="l">DNI</span><span class="v" data-f="retiro.dni"></span></div>
+        <div class="f"><span class="l">Fecha y hora</span><span class="v" data-f="retiro.fecha"></span></div>
+      </div>
+      <div class="firmas">
+        <div class="firma" style="flex:1.25"><div class="trazo"><img data-img="firma_retiro" hidden alt=""></div><div class="quien">Firma de quien retira</div><div class="sello" data-f="firma_retiro_sello"></div></div>
+        <div class="firma"><div class="trazo" style="justify-content:flex-start"><span data-f="retiro.entrego" style="font-weight:500"></span></div><div class="quien">Entregó por Lothus</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div><b>Lothus Car Wash</b> · Calle 29 N° 580, entre 43 y 44, La Plata · WhatsApp 0221 303-1111 · lothus.carwash@gmail.com · lothuscarwash.com.ar</div>
+    <div class="cod"><span data-f="copia">Original Lothus · Copia cliente</span><br><span data-f="codigo"></span></div>
+  </footer>
+</div>
+<script src="lothus.js"></script>
+</body>
+</html>
