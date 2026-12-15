@@ -74,6 +74,134 @@ var TIPOS = {
   diagnostico: { tabla: 'diagnostico', f: F.dia, pagina: 'diagnostico.html', nombre: 'Diagnóstico de tu vehículo' }
 };
 
+/* ---------------- Formularios de carga (panel del equipo) ---------------- */
+// tp: texto, area, num, dinero, sel (una opción), multi, fecha, fecha_hora, equipo (una persona del Equipo)
+var SEL3 = ['B', 'R', 'M'];
+function insp(k, l) { return { k: 'insp_' + k, id: F.ot.insp[k], tp: 'sel', o: SEL3, l: l }; }
+var FORM = {
+  ot: [
+    { t: 'Ingreso', c: [
+      { k: 'recibio', id: F.ot.recibio, tp: 'equipo', l: 'Recibió el vehículo' },
+      { k: 'ingreso', id: F.ot.ingreso, tp: 'fecha_hora', l: 'Fecha y hora de ingreso' },
+      { k: 'km', id: F.ot.km, tp: 'num', l: 'Kilometraje' },
+      { k: 'combustible', id: F.ot.combustible, tp: 'sel', o: ['Reserva', '1/4', '1/2', '3/4', 'Lleno'], l: 'Combustible' },
+      { k: 'valor', id: F.ot.valor, tp: 'dinero', l: 'Valor del servicio ($)' },
+      { k: 'entrega', id: F.ot.entrega, tp: 'texto', l: 'Entrega estimada', h: 'Ej.: hoy 17:00' },
+      { k: 'pedido', id: F.ot.pedido, tp: 'area', l: 'Pedidos del cliente' } ] },
+    { t: 'Inspección · B bien, R regular, M mal', c: [
+      insp('carroceria', 'Carrocería y pintura'), insp('cristales', 'Cristales y parabrisas'), insp('opticas', 'Ópticas y faros'),
+      insp('espejos', 'Espejos'), insp('llantas', 'Llantas y neumáticos'), insp('interior', 'Interior y tapizados'),
+      insp('alfombras', 'Alfombras y baúl'), insp('audio', 'Audio y pantalla'), insp('herramientas', 'Herramientas y auxilio'),
+      insp('documentacion', 'Documentación') ] },
+    { t: 'Estado general', c: [
+      { k: 'suciedad', id: F.ot.suciedad, tp: 'sel', o: ['Baja', 'Media', 'Alta'], l: 'Nivel de suciedad' },
+      { k: 'objetos', id: F.ot.objetos, tp: 'texto', l: 'Objetos de valor declarados' },
+      { k: 'observaciones', id: F.ot.observaciones, tp: 'area', l: 'Daños y observaciones', h: 'X rayón · D abolladura · G golpe · R rotura, y en qué zona. Ej.: X puerta delantera izquierda.' } ] },
+    { t: 'Motor', motor: true, c: [
+      { k: 'm_arr_in', id: F.ot.m_arr_in, tp: 'sel', o: ['Normal', 'Con dificultad', 'No arranca'], l: 'Arranque al ingreso' },
+      { k: 'm_testigos', id: F.ot.m_testigos, tp: 'sel', o: ['Ninguno', 'Sí'], l: 'Testigos encendidos en el tablero' },
+      { k: 'm_cuales', id: F.ot.m_cuales, tp: 'texto', l: 'Cuáles testigos' },
+      { k: 'm_fallas', id: F.ot.m_fallas, tp: 'area', l: 'Fallas declaradas por el cliente' },
+      { k: 'm_arr_out', id: F.ot.m_arr_out, tp: 'sel', o: ['Normal', 'Con dificultad', 'No arranca'], l: 'Arranque al egreso', h: 'Se completa al entregar el vehículo.' } ] }
+  ],
+  ceramico: [
+    { t: 'Datos', c: [
+      { k: 'fecha', id: F.cer.fecha, tp: 'fecha', l: 'Fecha' },
+      { k: 'km', id: F.cer.km, tp: 'num', l: 'Kilometraje' } ] },
+    { t: 'Diagnóstico de la pintura', c: [
+      { k: 'estado_barniz', id: F.cer.estado_barniz, tp: 'multi', o: ['Excelente', 'Micro-rayas leves (swirls)', 'Rayas profundas', 'Marcas de agua / calcáreo', 'Oxidación / pérdida de brillo', 'Repintado'], l: 'Estado del barniz' },
+      { k: 'contaminacion', id: F.cer.contaminacion, tp: 'multi', o: ['Férrica', 'Savia / resina', 'Alquitrán', 'Pulverizado de pintura'], l: 'Contaminación' },
+      { k: 'mc', id: F.cer.mc, tp: 'num', l: 'Micrones · capó' }, { k: 'mt', id: F.cer.mt, tp: 'num', l: 'Micrones · techo' },
+      { k: 'mb', id: F.cer.mb, tp: 'num', l: 'Micrones · baúl' }, { k: 'mp', id: F.cer.mp, tp: 'num', l: 'Micrones · puertas' },
+      { k: 'mg', id: F.cer.mg, tp: 'num', l: 'Micrones · guardabarros' },
+      { k: 'zonas', id: F.cer.zonas, tp: 'area', l: 'Zonas a tratar y daños', h: 'X rayón profundo · / lija o repintado · * contaminación extrema, con la zona.' } ] },
+    { t: 'Tratamiento', c: [
+      { k: 'producto', id: F.cer.producto, tp: 'sel', o: ['Ceramic Pro', 'Soft99', 'Otro'], l: 'Producto' },
+      { k: 'producto_otro', id: F.cer.producto_otro, tp: 'texto', l: 'Si es otro: marca', h: 'Solo si elegiste «Otro».' },
+      { k: 'linea', id: F.cer.linea, tp: 'texto', l: 'Línea o producto aplicado' },
+      { k: 'duracion', id: F.cer.duracion, tp: 'num', l: 'Duración estimada' },
+      { k: 'unidad', id: F.cer.unidad, tp: 'sel', o: ['meses', 'años'], l: 'Unidad de la duración' },
+      { k: 'capas', id: F.cer.capas, tp: 'sel', o: ['1 capa', '2 capas', 'Capa base + top coat'], l: 'Capas aplicadas' },
+      { k: 'ir', id: F.cer.ir, tp: 'sel', o: ['Sí', 'No'], l: 'Curado con lámpara IR' },
+      { k: 'superficies', id: F.cer.superficies, tp: 'multi', o: ['Carrocería (pintura)', 'Cristales', 'Ópticas y faros', 'Llantas y mordazas', 'Plásticos exteriores', 'Cromados y molduras'], l: 'Superficies tratadas' },
+      { k: 'curado', id: F.cer.curado, tp: 'num', l: 'Curado antes de exponer (horas)' },
+      { k: 'proximo', id: F.cer.proximo, tp: 'fecha', l: 'Próximo mantenimiento' },
+      { k: 'obs', id: F.cer.obs, tp: 'area', l: 'Observaciones de la entrega' } ] }
+  ],
+  diagnostico: [
+    { t: 'Revisión', c: [
+      { k: 'fecha', id: F.dia.fecha, tp: 'fecha', l: 'Fecha' },
+      { k: 'reviso', id: F.dia.reviso, tp: 'equipo', l: 'Revisó' },
+      { k: 'detectado', id: F.dia.detectado, tp: 'multi', o: ITEMS.map(function (i) { return i.nombre; }), l: 'Qué se detectó' },
+      { k: 'recomendado', id: F.dia.recomendado, tp: 'sel', o: ITEMS.map(function (i) { return i.nombre; }), l: 'Tratamiento recomendado (lleva el 15% OFF)' },
+      { k: 'cer_producto', id: F.dia.cer_producto, tp: 'sel', o: ['Ceramic Pro', 'Soft99'], l: 'Producto del cerámico' },
+      { k: 'notas', id: F.dia.notas, tp: 'area', l: 'Notas del especialista' } ] },
+    { t: 'Precios · opcional', plegable: true, c: ITEMS.map(function (i) {
+      return { k: 'precio_' + i.key, id: F.dia.precio[i.key], tp: 'dinero', l: i.nombre, h: 'Vacío = precio de la lista según el tipo de vehículo.' }; }) }
+  ]
+};
+
+function camposForm(tipo) {
+  var out = {};
+  FORM[tipo.tabla].forEach(function (s) { s.c.forEach(function (c) { out[c.k] = c; }); });
+  return out;
+}
+
+// Qué se puede editar: después de la firma del cliente los datos quedan cerrados.
+function bloqueo(tipo, x) {
+  var f = tipo.f;
+  if (tipo.tabla === 'ot') {
+    if (x[f.f_ret] || x[f.sin_firma]) return { total: true, msg: 'La orden ya está cerrada: no se pueden cambiar los datos.' };
+    if (x[f.f_in]) return { total: false, editables: ['m_arr_out'], msg: 'El cliente ya firmó el ingreso: los datos quedaron cerrados. Solo se puede completar el arranque del motor al egreso.' };
+  }
+  if (tipo.tabla === 'ceramico' && x[f.f_cli]) return { total: true, msg: 'El cliente ya firmó: los datos quedaron cerrados.' };
+  if (tipo.tabla === 'diagnostico' && x[f.estado] === 'Convertido') return { total: true, msg: 'El diagnóstico ya se convirtió en turno: los datos quedaron cerrados.' };
+  return { total: false, editables: null, msg: '' };
+}
+
+function leerCampo(c, x) {
+  var v = x[c.id];
+  if (c.tp === 'multi') return v || [];
+  if (c.tp === 'equipo') return (v && v[0]) || '';
+  if (c.tp === 'num' || c.tp === 'dinero') return (v === undefined || v === null) ? '' : v;
+  return v || '';
+}
+
+function formulario(tipo, x, motorAplica) {
+  var b = bloqueo(tipo, x), valores = {};
+  var secciones = FORM[tipo.tabla].filter(function (s) { return !s.motor || motorAplica; }).map(function (s) {
+    return { t: s.t, plegable: !!s.plegable, c: s.c.map(function (c) {
+      valores[c.k] = leerCampo(c, x);
+      return { k: c.k, tp: c.tp, l: c.l, o: c.o, h: c.h };
+    }) };
+  });
+  return { secciones: secciones, valores: valores, bloqueo: b };
+}
+
+function guardar(tipo, p) {
+  var a = abrir(tipo, p);
+  if (!a.staff) throw new Error('Solo el equipo puede cargar datos.');
+  var rec = a.rec, x = rec.fields, defs = camposForm(tipo), b = bloqueo(tipo, x), upd = {}, n = 0;
+  if (b.total) throw new Error(b.msg);
+  var v = p.valores || {};
+  Object.keys(v).forEach(function (k) {
+    var c = defs[k]; if (!c) return;
+    if (b.editables && b.editables.indexOf(k) < 0) throw new Error(b.msg);
+    var val = v[k];
+    if (c.tp === 'texto' || c.tp === 'area') upd[c.id] = String(val || '').trim() || null;
+    else if (c.tp === 'num' || c.tp === 'dinero') upd[c.id] = (val === '' || val === null || val === undefined || isNaN(Number(val))) ? null : Number(val);
+    else if (c.tp === 'sel') { if (val && c.o.indexOf(val) < 0) throw new Error('Opción inválida en «' + c.l + '».'); upd[c.id] = val || null; }
+    else if (c.tp === 'multi') { val = val || []; val.forEach(function (o) { if (c.o.indexOf(o) < 0) throw new Error('Opción inválida en «' + c.l + '».'); }); upd[c.id] = val; }
+    else if (c.tp === 'fecha') upd[c.id] = val ? String(val).slice(0, 10) : null;
+    else if (c.tp === 'fecha_hora') upd[c.id] = val ? new Date(val).toISOString() : null;
+    else if (c.tp === 'equipo') upd[c.id] = val ? [String(val)] : [];
+    n++;
+  });
+  if (!n) return { ok: true, guardado: 0 };
+  at.update(T[tipo.tabla], rec.id, upd);
+  return { ok: true, guardado: n };
+}
+
 /* ---------------- Entrada ---------------- */
 
 function doGet(e) { return responder(function () { return manejar(e.parameter || {}); }); }
@@ -102,6 +230,7 @@ function manejar(p) {
   if (a === 'guardarPdf') return guardarPdf(tipo, p);
   if (a === 'mail') { esStaff(p); return mail(tipo, p); }
   if (a === 'entregar') { esStaff(p); return entregarSinFirma(tipo, p); }
+  if (a === 'guardar') { esStaff(p); return guardar(tipo, p); }
   throw new Error('Acción desconocida.');
 }
 
@@ -185,7 +314,8 @@ function datos(tipo, p) {
   return {
     ok: true, staff: a.staff, id: rec.id, tipo: p.tipo, pagina: tipo.pagina, nombreDoc: tipo.nombre,
     data: d, estado: (tipo.tabla === 'ot' && x[f.sin_firma]) ? 'Entregada sin firma' : (x[f.estado] || ''), token: x[f.token],
-    equipo: (a.staff && (tipo.tabla === 'ot' || tipo.tabla === 'ceramico')) ? at.list(T.equipo, '').map(function (r) { return { id: r.id, nombre: r.fields[F.eq.nombre] || '', firma: !!(r.fields[F.eq.firma] && r.fields[F.eq.firma].length) }; }).filter(function (e) { return e.nombre; }) : [],
+    equipo: a.staff ? at.list(T.equipo, '').map(function (r) { return { id: r.id, nombre: r.fields[F.eq.nombre] || '', firma: !!(r.fields[F.eq.firma] && r.fields[F.eq.firma].length) }; }).filter(function (e) { return e.nombre; }) : [],
+    form: a.staff ? formulario(tipo, x, !!d.motor_aplica) : null,
     puedeFirmar: puedeFirmar(tipo, x), momento: momento(tipo, x),
     links: { firmar: link, ver: ver, airtable: 'https://airtable.com/' + BASE + '/' + T[tipo.tabla] + '/' + rec.id },
     contacto: a.staff ? { whatsapp: waNumero(cli.whatsapp), email: cli.email || '' } : null,

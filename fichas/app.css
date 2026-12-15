@@ -50,3 +50,19 @@ label.check input{width:22px;height:22px;accent-color:var(--naranja);flex:none;m
 .spinner{width:28px;height:28px;border:3px solid var(--linea);border-top-color:var(--naranja);border-radius:50%;animation:g 1s linear infinite;margin:0 auto 12px}
 @keyframes g{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
+
+/* Formulario de carga del panel */
+.formbox{margin-top:16px}
+.formbox .sec{margin-top:18px}
+.formbox h3,.formbox summary{font-family:"Barlow Condensed",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;font-size:18px;color:var(--naranja);cursor:default}
+.formbox summary{cursor:pointer}
+.formbox textarea,.formbox select{width:100%;padding:13px 14px;border-radius:10px;border:1px solid var(--linea);background:var(--negro);color:#fff;font:500 16px "Poppins",Arial,sans-serif}
+.formbox .campo.off{opacity:.55}
+.formbox .ayuda{font-size:12px;color:var(--gris);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip2{border:1px solid var(--linea);background:var(--negro);color:#fff;border-radius:99px;padding:10px 14px;font:600 14px "Poppins",Arial,sans-serif;cursor:pointer}
+.chip2.on{background:var(--naranja);color:var(--negro);border-color:var(--naranja)}
+.chip2:disabled{cursor:default}
+.adv{background:#4d3a12;color:#ffe3b0;border-radius:10px;padding:11px 14px;font-size:14px}
+.cerrado{background:#1f2f4d;color:#cfe0ff;border-radius:10px;padding:11px 14px;font-size:14px;margin-top:10px}
+#b-guardar{margin-top:20px}

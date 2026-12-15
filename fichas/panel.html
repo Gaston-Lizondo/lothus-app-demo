@@ -28,6 +28,17 @@
     </div>
 
     <div class="botones">
+      <button class="btn prim" id="b-datos" hidden>✏️ Completar datos</button>
+    </div>
+    <div class="tarjeta formbox" id="form-box" hidden>
+      <div class="adv">⚠️ <b>Revisá bien antes de mandar a firmar.</b> Cuando el cliente firma, los datos quedan cerrados y ya no se pueden cambiar.</div>
+      <div class="cerrado" id="form-cerrado" hidden></div>
+      <div id="form-body"></div>
+      <button class="btn prim" id="b-guardar">Guardar datos</button>
+    </div>
+
+    <div class="botones">
+      <div class="adv" id="adv-firma" hidden>⚠️ Revisá los datos antes de pedir la firma: después de firmar <b>no se pueden cambiar</b>.</div>
       <button class="btn prim" id="b-firmar" hidden>✍️ Firmar acá <small id="b-firmar-m"></small></button>
       <button class="btn" id="b-wa">💬 Enviar por WhatsApp</button>
       <button class="btn" id="b-mail">✉️ Enviar por mail</button>
@@ -43,7 +54,7 @@
         <button class="btn prim" id="b-entregar-ok">Confirmar entrega sin firma</button>
       </div>
       <button class="btn" id="b-ceramico" hidden>➕ Ficha técnica del cerámico</button>
-      <a class="btn" id="b-airtable" target="_blank" rel="noopener">✏️ Completar datos en el sistema de gestión</a>
+      <a class="btn" id="b-airtable" target="_blank" rel="noopener">🗂 Abrir en el sistema de gestión <small>(solo con acceso)</small></a>
       <button class="btn" id="b-recargar">↻ Actualizar</button>
     </div>
     <div class="aviso" id="aviso" hidden></div>
@@ -100,9 +111,83 @@
       $('b-mail').disabled = !r.data.cliente.email;
       $('b-wa').disabled = !r.contacto.whatsapp;
       $('b-airtable').href = r.links.airtable;
+      $('adv-firma').hidden = !(r.puedeFirmar && (r.momento === 'ingreso' || r.momento === 'cliente'));
+      if (r.form) dibujarForm();
       return A.montar($('doc'), r.pagina, r.data).then(function (fr) { frame = fr; });
     }).catch(error);
   }
+
+
+  /* ---- Formulario de carga ---- */
+  var EST = {};  // valores en edición por clave
+  function offBA(iso) { return iso ? new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 16) : ''; }
+  function chips(c, multi, deshab) {
+    var cont = document.createElement('div'); cont.className = 'chips';
+    c.o.forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip2'; b.textContent = o; b.disabled = deshab;
+      function pintar() { var on = multi ? (EST[c.k] || []).indexOf(o) >= 0 : EST[c.k] === o; b.classList.toggle('on', on); }
+      b.onclick = function () {
+        if (multi) { var a = EST[c.k] || []; var i = a.indexOf(o); if (i >= 0) a.splice(i, 1); else a.push(o); EST[c.k] = a; }
+        else EST[c.k] = EST[c.k] === o ? '' : o;
+        Array.prototype.forEach.call(cont.children, function (h, j) { var on = multi ? (EST[c.k] || []).indexOf(c.o[j]) >= 0 : EST[c.k] === c.o[j]; h.classList.toggle('on', on); });
+      };
+      pintar(); cont.appendChild(b);
+    });
+    return cont;
+  }
+  function control(c, deshab) {
+    var el;
+    if (c.tp === 'sel') return chips(c, false, deshab);
+    if (c.tp === 'multi') return chips(c, true, deshab);
+    if (c.tp === 'area') { el = document.createElement('textarea'); el.rows = 3; el.value = EST[c.k] || ''; }
+    else if (c.tp === 'equipo') {
+      el = document.createElement('select');
+      el.innerHTML = '<option value="">Elegí una persona…</option>' + (R.equipo || []).map(function (e) { return '<option value="' + e.id + '">' + e.nombre + '</option>'; }).join('');
+      el.value = EST[c.k] || '';
+    } else {
+      el = document.createElement('input');
+      el.type = { num: 'number', dinero: 'number', fecha: 'date', fecha_hora: 'datetime-local' }[c.tp] || 'text';
+      if (c.tp === 'num' || c.tp === 'dinero') { el.inputMode = 'decimal'; el.step = 'any'; }
+      el.value = c.tp === 'fecha_hora' ? offBA(EST[c.k]) : (EST[c.k] === undefined ? '' : EST[c.k]);
+    }
+    el.disabled = deshab;
+    el.oninput = el.onchange = function () { EST[c.k] = c.tp === 'fecha_hora' ? (el.value ? el.value + ':00-03:00' : '') : el.value; };
+    return el;
+  }
+  function dibujarForm() {
+    var F = R.form, b = F.bloqueo, body = $('form-body'); body.innerHTML = '';
+    EST = JSON.parse(JSON.stringify(F.valores));
+    $('form-cerrado').hidden = !b.msg; $('form-cerrado').textContent = b.msg || '';
+    $('b-guardar').hidden = !!b.total;
+    F.secciones.forEach(function (s) {
+      var det = document.createElement(s.plegable ? 'details' : 'div'); det.className = 'sec';
+      var h = document.createElement(s.plegable ? 'summary' : 'h3'); h.textContent = s.t; det.appendChild(h);
+      s.c.forEach(function (c) {
+        var deshab = b.total || (b.editables && b.editables.indexOf(c.k) < 0);
+        var w = document.createElement('div'); w.className = 'campo' + (deshab ? ' off' : '');
+        var sp = document.createElement('span'); sp.textContent = c.l; w.appendChild(sp);
+        w.appendChild(control(c, deshab));
+        if (c.h) { var hh = document.createElement('div'); hh.className = 'ayuda'; hh.textContent = c.h; w.appendChild(hh); }
+        det.appendChild(w);
+      });
+      body.appendChild(det);
+    });
+    var v = F.valores, vacio = R.tipo === 'ot' ? (!v.km && !v.recibio) : R.tipo === 'ceramico' ? (!v.producto && !v.mc) : !(v.detectado || []).length;
+    $('b-datos').hidden = !!b.total && !b.msg;
+    $('b-datos').textContent = b.total ? '👁 Ver datos cargados' : '✏️ Completar datos';
+    $('form-box').hidden = !(vacio && !b.total);
+    $('b-datos').hidden = false;
+  }
+  $('b-datos').onclick = function () { $('form-box').hidden = !$('form-box').hidden; if (!$('form-box').hidden) $('form-box').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('b-guardar').onclick = function () {
+    var b = R.form.bloqueo, vals = {};
+    Object.keys(EST).forEach(function (k) { if (!b.editables || b.editables.indexOf(k) >= 0) vals[k] = EST[k]; });
+    var fin = ocupado(this, 'Guardando…');
+    A.api(A.con({ a: 'guardar', valores: vals })).then(function () {
+      A.aviso('Datos guardados. Revisá la vista previa antes de mandar a firmar.', 'ok');
+      return cargar().then(function () { $('form-box').hidden = true; document.getElementById('doc').scrollIntoView({ behavior: 'smooth' }); });
+    }).catch(function (e) { A.aviso(e.message, 'error'); }).then(fin);
+  };
 
   function error(e) { $('cargando').hidden = true; $('app').hidden = false; A.aviso(e.message || String(e), 'error'); }
 
